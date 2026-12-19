@@ -1,0 +1,9 @@
+*.img
+*.bit
+*.elf
+*.jou
+*.log
+*.wdb
+.Xil/
+__pycache__/
+.DS_Store

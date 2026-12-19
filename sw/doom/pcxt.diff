@@ -1,0 +1,2830 @@
+diff --git a/a_taskmn.c b/a_taskmn.c
+index c0ebe52..396240b 100644
+--- a/a_taskmn.c
++++ b/a_taskmn.c
+@@ -52,7 +52,11 @@ typedef struct
+ } task_t;
+ 
+ 
++#if defined PCXT_MUSIC
++#define MAX_TASKS 3                               // PC/XT build: priority 2 = AdLib music (i_adlib.c)
++#else
+ #define MAX_TASKS 2
++#endif
+ #define MAX_SERVICE_RATE 0x10000L
+ 
+ static task_t tasks[MAX_TASKS];
+diff --git a/bpcxt.sh b/bpcxt.sh
+new file mode 100755
+index 0000000..d6534ad
+--- /dev/null
++++ b/bpcxt.sh
+@@ -0,0 +1,131 @@
++mkdir GCCIA16
++
++unset CFLAGS
++
++#export RENDER_OPTIONS="-DONE_WALL_TEXTURE -DFLAT_WALL -DFLAT_SPAN -DFLAT_SKY -DDISABLE_STATUS_BAR"
++#export RENDER_OPTIONS="-DFLAT_SPAN -DVIEWWINDOWWIDTH=240 -DHIGH_DETAIL"
++# ECE 385 PC/XT build: textured floors and ceilings, full texture detail, light diminishing (floors: LIGHT_DIMINISHING,
++# walls and sprites: LIGHT_WALLS), our GPU (i_vpcxt.c)
++export RENDER_OPTIONS="-DVIEWWINDOWWIDTH=240 -DHIGH_DETAIL -DLIGHT_DIMINISHING -DLIGHT_WALLS -DPCXT_GPU -DPCXT_MUSIC -DWAD_FILE=\"DOOMPX.WAD\""
++
++export CPU=$1
++export OUTPUT=$2
++
++if [ -z "$CPU" ]
++then
++  #export CPU=i8088
++  export CPU=i286
++fi
++
++if [ -z "$OUTPUT" ]
++then
++  export OUTPUT=DOOMPX.EXE
++fi
++
++# (no i_vv13ha.asm: i_vpcxt.c draws through the GPU or its C engine)
++nasm m_fixed.asm  -f elf -DCPU=$CPU
++nasm z_xms.asm    -f elf -DCPU=$CPU
++
++ia16-elf-gcc -c i_vpcxt.c $RENDER_OPTIONS -march=$CPU -mcmodel=medium -mnewlib-nano-stdio -Ofast -fomit-frame-pointer -fgcse-sm -fgcse-las -fipa-pta -mregparmcall -flto -fwhole-program -funroll-all-loops -fira-loop-pressure -freorder-blocks-algorithm=simple -fno-tree-pre
++ia16-elf-gcc -c p_enemy2.c $RENDER_OPTIONS -march=$CPU -mcmodel=medium -mnewlib-nano-stdio -Ofast -fomit-frame-pointer -fgcse-sm -fgcse-las -fipa-pta -mregparmcall -flto -fwhole-program -funroll-all-loops -fira-loop-pressure -freorder-blocks-algorithm=simple -fno-tree-pre
++ia16-elf-gcc -c p_map.c    $RENDER_OPTIONS -march=$CPU -mcmodel=medium -mnewlib-nano-stdio -Ofast -fomit-frame-pointer -fgcse-sm -fgcse-las -fipa-pta -mregparmcall -flto -fwhole-program -funroll-all-loops -fira-loop-pressure -freorder-blocks-algorithm=simple -fno-tree-pre
++ia16-elf-gcc -c p_maputl.c $RENDER_OPTIONS -march=$CPU -mcmodel=medium -mnewlib-nano-stdio -Ofast -fomit-frame-pointer -fgcse-sm -fgcse-las -fipa-pta -mregparmcall -flto -fwhole-program -funroll-all-loops -fira-loop-pressure -freorder-blocks-algorithm=simple -fno-tree-pre
++ia16-elf-gcc -c p_mobj.c   $RENDER_OPTIONS -march=$CPU -mcmodel=medium -mnewlib-nano-stdio -Ofast -fomit-frame-pointer -fgcse-sm -fgcse-las -fipa-pta -mregparmcall -flto -fwhole-program -funroll-all-loops -fira-loop-pressure -freorder-blocks-algorithm=simple -fno-tree-pre
++ia16-elf-gcc -c p_sight.c  $RENDER_OPTIONS -march=$CPU -mcmodel=medium -mnewlib-nano-stdio -Ofast -fomit-frame-pointer -fgcse-sm -fgcse-las -fipa-pta -mregparmcall -flto -fwhole-program -funroll-all-loops -fira-loop-pressure -freorder-blocks-algorithm=simple -fno-tree-pre
++ia16-elf-gcc -c r_data.c   $RENDER_OPTIONS -march=$CPU -mcmodel=medium -mnewlib-nano-stdio -Ofast -fomit-frame-pointer -fgcse-sm -fgcse-las -fipa-pta -mregparmcall -flto -fwhole-program -funroll-all-loops -fira-loop-pressure -freorder-blocks-algorithm=simple -fno-tree-pre
++ia16-elf-gcc -c r_draw.c   $RENDER_OPTIONS -march=$CPU -mcmodel=medium -mnewlib-nano-stdio -Ofast -fomit-frame-pointer -fgcse-sm -fgcse-las -fipa-pta -mregparmcall -flto -fwhole-program -funroll-all-loops -fira-loop-pressure -freorder-blocks-algorithm=simple -fno-tree-pre
++ia16-elf-gcc -c r_plane.c  $RENDER_OPTIONS -march=$CPU -mcmodel=medium -mnewlib-nano-stdio -Ofast -fomit-frame-pointer -fgcse-sm -fgcse-las -fipa-pta -mregparmcall -flto -fwhole-program -funroll-all-loops -fira-loop-pressure -freorder-blocks-algorithm=simple -fno-tree-pre
++ia16-elf-gcc -c tables.c   $RENDER_OPTIONS -march=$CPU -mcmodel=medium -mnewlib-nano-stdio -Ofast -fomit-frame-pointer -fgcse-sm -fgcse-las -fipa-pta -mregparmcall -flto -fwhole-program -funroll-all-loops -fira-loop-pressure -freorder-blocks-algorithm=simple -fno-tree-pre
++ia16-elf-gcc -c w_wad.c    $RENDER_OPTIONS -march=$CPU -mcmodel=medium -mnewlib-nano-stdio -Ofast -fomit-frame-pointer -fgcse-sm -fgcse-las -fipa-pta -mregparmcall -flto -fwhole-program -funroll-all-loops -fira-loop-pressure -freorder-blocks-algorithm=simple -fno-tree-pre
++ia16-elf-gcc -c z_zone.c   $RENDER_OPTIONS -march=$CPU -mcmodel=medium -mnewlib-nano-stdio -Ofast -fomit-frame-pointer -fgcse-sm -fgcse-las -fipa-pta -mregparmcall -flto -fwhole-program -funroll-all-loops -fira-loop-pressure -freorder-blocks-algorithm=simple -fno-tree-pre
++
++export CFLAGS="-march=$CPU -mcmodel=medium -li86 -mnewlib-nano-stdio -Os -fomit-frame-pointer -fgcse-sm -fgcse-las -fipa-pta -mregparmcall -flto -fwhole-program -funroll-all-loops -fira-loop-pressure -funsafe-loop-optimizations -freorder-blocks-algorithm=stc -fno-tree-pre -fira-region=mixed"
++#export CFLAGS="$CFLAGS -Ofast -flto -fwhole-program -fomit-frame-pointer -funroll-loops -fgcse-sm -fgcse-las -fipa-pta -Wno-attributes -Wpedantic"
++#export CFLAGS="$CFLAGS -Wall -Wextra"
++
++export GLOBOBJS="  a_pcfx.c"
++export GLOBOBJS+=" a_taskmn.c"
++export GLOBOBJS+=" am_map.c"
++export GLOBOBJS+=" d_items.c"
++export GLOBOBJS+=" d_main.c"
++export GLOBOBJS+=" f_finale.c"
++export GLOBOBJS+=" f_lib.c"
++export GLOBOBJS+=" g_game.c"
++export GLOBOBJS+=" hu_stuff.c"
++export GLOBOBJS+=" i_audio.c"
++export GLOBOBJS+=" i_adlib.c"
++export GLOBOBJS+=" i_main.c"
++export GLOBOBJS+=" i_system.c"
++#export GLOBOBJS+=" i_vpcxt.c"
++export GLOBOBJS+=" i_vpcxt.o"
++#export GLOBOBJS+=" i_vv13ha.o"
++export GLOBOBJS+=" info.c"
++export GLOBOBJS+=" m_cheat.c"
++export GLOBOBJS+=" m_fixed.o"
++export GLOBOBJS+=" m_menu.c"
++export GLOBOBJS+=" m_random.c"
++export GLOBOBJS+=" p_doors.c"
++export GLOBOBJS+=" p_enemy.c"
++#export GLOBOBJS+=" p_enemy2.c"
++export GLOBOBJS+=" p_enemy2.o"
++export GLOBOBJS+=" p_floor.c"
++export GLOBOBJS+=" p_inter.c"
++export GLOBOBJS+=" p_lights.c"
++#export GLOBOBJS+=" p_map.c"
++export GLOBOBJS+=" p_map.o"
++#export GLOBOBJS+=" p_maputl.c"
++export GLOBOBJS+=" p_maputl.o"
++#export GLOBOBJS+=" p_mobj.c"
++export GLOBOBJS+=" p_mobj.o"
++export GLOBOBJS+=" p_plats.c"
++export GLOBOBJS+=" p_pspr.c"
++export GLOBOBJS+=" p_setup.c"
++#export GLOBOBJS+=" p_sight.c"
++export GLOBOBJS+=" p_sight.o"
++export GLOBOBJS+=" p_spec.c"
++export GLOBOBJS+=" p_switch.c"
++export GLOBOBJS+=" p_telept.c"
++export GLOBOBJS+=" p_tick.c"
++export GLOBOBJS+=" p_user.c"
++#export GLOBOBJS+=" r_data.c"
++export GLOBOBJS+=" r_data.o"
++#export GLOBOBJS+=" r_draw.c"
++export GLOBOBJS+=" r_draw.o"
++#export GLOBOBJS+=" r_plane.c"
++export GLOBOBJS+=" r_plane.o"
++export GLOBOBJS+=" r_sky.c"
++export GLOBOBJS+=" r_things.c"
++export GLOBOBJS+=" s_sound.c"
++export GLOBOBJS+=" sounds.c"
++export GLOBOBJS+=" st_pal.c"
++export GLOBOBJS+=" st_stuff.c"
++#export GLOBOBJS+=" tables.c"
++export GLOBOBJS+=" tables.o"
++export GLOBOBJS+=" v_video.c"
++#export GLOBOBJS+=" w_wad.c"
++export GLOBOBJS+=" w_wad.o"
++export GLOBOBJS+=" wi_lib.c"
++export GLOBOBJS+=" wi_stuff.c"
++export GLOBOBJS+=" z_bmallo.c"
++export GLOBOBJS+=" z_xms.o"
++#export GLOBOBJS+=" z_zone.c"
++export GLOBOBJS+=" z_zone.o"
++
++ia16-elf-gcc $GLOBOBJS $CFLAGS $RENDER_OPTIONS -o GCCIA16/$OUTPUT
++
++#rm i_vv13ha.o
++rm m_fixed.o
++rm z_xms.o
++
++rm i_vpcxt.o
++rm p_enemy2.o
++rm p_map.o
++rm p_maputl.o
++rm p_mobj.o
++rm p_sight.o
++rm r_data.o
++rm r_draw.o
++rm r_plane.o
++rm tables.o
++rm w_wad.o
++rm z_zone.o
+diff --git a/d_main.c b/d_main.c
+index e1c9499..147ee34 100644
+--- a/d_main.c
++++ b/d_main.c
+@@ -38,6 +38,9 @@
+  */
+ 
+ #include <stdint.h>
++#if defined PCXT_GPU
++#include <conio.h>
++#endif
+ 
+ #include "doomdef.h"
+ #include "doomtype.h"
+@@ -75,7 +78,11 @@ static void D_UpdateFPS(void);
+ 
+ //jff 1/22/98 parms for disabling music and sound
+       boolean nosfxparm   = false;
++#if defined PCXT_MUSIC
++      boolean nomusicparm = true;                 // PC/XT build: false once an AdLib card answers (i_adlib.c)
++#else
+ const boolean nomusicparm = true;
++#endif
+ 
+ const boolean nodrawers = false;
+ 
+@@ -88,6 +95,11 @@ static int16_t  pagetic;
+ static boolean singletics; // debug flag to cancel adaptiveness
+ static boolean advancedemo;
+ boolean _g_fps_show;
++#if defined PCXT_GPU
++boolean _g_fps_hud = true;                         // PC/XT build: frame rate as a HUD line, not in the ammo field
++#else
++boolean _g_fps_hud = false;
++#endif
+ 
+ //fps counter stuff
+ int16_t _g_fps_framerate;
+@@ -308,9 +320,19 @@ static void D_UpdateFPS()
+     if(timenow >= (fps_timebefore + TICRATE))
+     {
+         uint32_t tics_elapsed = timenow - fps_timebefore;
++#if defined PCXT_GPU
++        // PC/XT build: whole frames per second (not x10), also on the hex displays as the POST code (BCD)
++        fixed_t f_realfps = FixedApproxDiv((fps_frames*TICRATE) << FRACBITS, tics_elapsed <<FRACBITS);
++        _g_fps_framerate = (f_realfps >> FRACBITS);
++        {
++            int16_t f = _g_fps_framerate > 99 ? 99 : _g_fps_framerate;
++            outp(0x80, ((f / 10) << 4) | (f % 10));
++        }
++#else
+         fixed_t f_realfps = FixedApproxDiv((fps_frames*(TICRATE*10)) << FRACBITS, tics_elapsed <<FRACBITS);
+ 
+         _g_fps_framerate = (f_realfps >> FRACBITS);
++#endif
+ 
+         fps_frames = 0;
+         fps_timebefore = timenow;
+@@ -436,6 +458,12 @@ int16_t M_CheckParm(char *check)
+ }
+ 
+ 
++const char *M_GetParm(int16_t i)                 // PC/XT build: argument i, or NULL
++{
++	return (i > 0 && i < myargc) ? myargv[i] : NULL;
++}
++
++
+ static void D_Init(void)
+ {
+ 	titlepicnum = W_GetNumForName("TITLEPIC");
+@@ -490,7 +518,11 @@ static void D_DoomMainSetup(void)
+ 
+     G_LoadSettings();
+ 
++#if defined PCXT_GPU
++    _g_fps_show = M_CheckParm("-fps") != 0;       // PC/XT build: -fps shows the frame counter from the start
++#else
+     _g_fps_show = false;
++#endif
+ 
+     I_InitGraphics();
+ 
+diff --git a/d_main.h b/d_main.h
+index 13d0095..382dead 100644
+--- a/d_main.h
++++ b/d_main.h
+@@ -43,7 +43,11 @@
+ //jff end of external declaration of command line playmode
+ 
+ extern       boolean nosfxparm;
++#if defined PCXT_MUSIC
++extern boolean nomusicparm;
++#else
+ extern const boolean nomusicparm;
++#endif
+ 
+ extern const boolean nodrawers;
+ 
+diff --git a/doomdef.h b/doomdef.h
+index 5252bc4..d1c230f 100644
+--- a/doomdef.h
++++ b/doomdef.h
+@@ -89,6 +89,7 @@
+ 
+ 
+ int16_t M_CheckParm(char *check);
++const char *M_GetParm(int16_t i);
+ 
+ 
+ // The current state of the game: whether we are playing, gazing
+diff --git a/globdata.h b/globdata.h
+index cc6fa64..1227181 100644
+--- a/globdata.h
++++ b/globdata.h
+@@ -33,6 +33,7 @@
+ 
+ 
+ extern boolean _g_fps_show;
++extern boolean _g_fps_hud;
+ 
+ extern uint16_t _g_gamma;
+ 
+diff --git a/hu_stuff.c b/hu_stuff.c
+index 9158595..2c5c9f0 100644
+--- a/hu_stuff.c
++++ b/hu_stuff.c
+@@ -44,6 +44,9 @@
+ #include "sounds.h"
+ #include "g_game.h"
+ #include "r_main.h"
++#if defined PCXT_GPU
++#include "i_video.h"
++#endif
+ 
+ #include "globdata.h"
+ 
+@@ -65,6 +68,9 @@ typedef struct
+ // widgets
+ static hu_textline_t  w_title;
+ static hu_textline_t  w_message;
++#if defined PCXT_GPU
++static hu_textline_t  w_fps;                       // PC/XT build: "GPU 23 FPS" / "CPU 9 FPS", lower left of the view
++#endif
+ 
+ // boolean stating whether to update window
+ static boolean    message_on;
+@@ -206,6 +212,32 @@ void HU_Drawer(void)
+     {
+         HUlib_drawTextLine(&w_message);
+     }
++
++#if defined PCXT_GPU
++    if (_g_fps_show && !(automapmode & am_active))
++    {
++        // who draws, and whole frames per second (d_main.c D_UpdateFPS)
++        int16_t f = _g_fps_framerate < 0 ? 0 : _g_fps_framerate > 999 ? 999 : _g_fps_framerate;
++        char* t = w_fps.lineoftext;
++        const char* who = I_GpuDrawing() ? "GPU " : "CPU ";
++        size_t n = 0;
++        while (*who)
++            t[n++] = *who++;
++        if (f >= 100)
++            t[n++] = '0' + f / 100;
++        if (f >= 10)
++            t[n++] = '0' + (f / 10) % 10;
++        t[n++] = '0' + f % 10;
++        t[n++] = ' ';
++        t[n++] = 'F';
++        t[n++] = 'P';
++        t[n++] = 'S';
++        t[n] = 0;
++        w_fps.len = n;
++        w_fps.y   = VIEWWINDOWHEIGHT - 1 - HU_FONT_HEIGHT;
++        HUlib_drawTextLine(&w_fps);
++    }
++#endif
+ }
+ 
+ 
+diff --git a/i_adlib.c b/i_adlib.c
+new file mode 100644
+index 0000000..0b1b132
+--- /dev/null
++++ b/i_adlib.c
+@@ -0,0 +1,472 @@
++/*-----------------------------------------------------------------------------
++ *
++ *  ECE 385 PC/XT project: AdLib (OPL2) music for Doom8088.
++ *  Written for this project (not taken from another Doom port). GPL-2 like the rest of Doom8088.
++ *
++ *  Plays Doom's own songs (MUS lumps D_E1M1 .. D_VICTOR) with Doom's own OPL instrument bank (GENMIDI) on any
++ *  AdLib-compatible card at 388h, including our FM synthesiser (rtl/audio/opl2.sv). The score advances
++ *  140 times a second from Doom8088's timer task scheduler (a_taskmn.c), as MUS songs are timed.
++ *
++ *  MUS: header "MUS\x1a", score length, score start, ...; events: bit 7 = last of a group (a musdelay follows,
++ *  7 bits per byte, high bit = more), bits 6-4 = type (0 release, 1 play [+volume], 2 pitch bend,
++ *  3 system, 4 controller, 6 end), bits 3-0 = channel (15 = percussion).
++ *  GENMIDI: "#OPL_II#", then 175 instruments of 36 bytes (128 melodic, 47 percussion for notes 35-81):
++ *  flags (16 bits; bit 0 = fixed note), fine tuning, fixed note, then two voices of 16 bytes:
++ *  modulator 20h 60h 80h E0h KSL level, feedback (C0h), carrier 20h 60h 80h E0h KSL level, -, note offset.
++ *  Only the first voice of an instrument is used (9 OPL2 voices are few for two-voice instruments).
++ *
++ *  Options: -nomusic, -adlibslow (the full delays a real AdLib card needs after each register write),
++ *  -opllog (record every OPL register write with its music tick into OPLLOG.BIN, for tools/doom_music_wav.py).
++ *
++ *-----------------------------------------------------------------------------*/
++
++#include <conio.h>
++#include <dos.h>
++#include <stdint.h>
++#include <stdio.h>
++#include <string.h>
++
++#include "compiler.h"
++#include "doomdef.h"
++#include "d_main.h"
++#include "i_sound.h"
++#include "sounds.h"
++#include "i_system.h"
++#include "w_wad.h"
++#include "z_zone.h"
++
++#include "i_adlibt.h"
++
++#define ADLIB          0x388
++#define MUSIC_PRIORITY 2
++#define MUS_TICRATE    140
++#define NVOICES        9
++
++void TS_ScheduleTask(void (*function)(void), int16_t rate, int16_t priority);
++void TS_Terminate(int16_t priority);
++
++static boolean present;
++static boolean slow;
++static const uint8_t __far* genmidi;               // the instrument bank, kept while music plays
++static const uint8_t __far* score;                 // the song's score
++static int16_t  songlump = -1;
++static uint16_t scorestart, scorelen, pos;
++static volatile boolean playing;
++static boolean  looping;
++static uint16_t musdelay;
++static uint16_t tick;
++static uint8_t  musvolume = 15;
++
++static uint8_t  chaninstr[16], chanvol[16], chanlastvol[16];
++
++typedef struct {
++	uint8_t  used, chan, note, vol;
++	int16_t  instr;                                // loaded instrument, -1 = none
++	uint16_t age, freq;                            // freq: (block << 10) | F-number, for key off
++} voice_t;
++static voice_t voices[NVOICES];
++static uint16_t agecounter;
++
++static uint8_t __far* oplog;                       // -opllog: tick (2 bytes), register, value
++static uint16_t oplogn, oplogmax;
++
++
++static void OPL_Write(uint8_t reg, uint8_t val)
++{
++	outp(ADLIB, reg);
++	for (uint8_t i = slow ? 6 : 1; i; i--)
++		inp(ADLIB);
++	outp(ADLIB + 1, val);
++	for (uint8_t i = slow ? 35 : 1; i; i--)
++		inp(ADLIB);
++
++	if (oplog && oplogn + 4 <= oplogmax)
++	{
++		oplog[oplogn++] = tick;
++		oplog[oplogn++] = tick >> 8;
++		oplog[oplogn++] = reg;
++		oplog[oplogn++] = val;
++	}
++}
++
++
++static boolean OPL_Detect(void)                     // the usual AdLib detection, with the chip's timer 1
++{
++	OPL_Write(0x04, 0x60);
++	OPL_Write(0x04, 0x80);
++	uint8_t s1 = inp(ADLIB);
++	OPL_Write(0x02, 0xff);
++	OPL_Write(0x04, 0x21);
++	for (uint16_t i = 0; i < 400; i++)
++		inp(ADLIB);
++	uint8_t s2 = inp(ADLIB);
++	OPL_Write(0x04, 0x60);
++	OPL_Write(0x04, 0x80);
++	return (s1 & 0xe0) == 0x00 && (s2 & 0xe0) == 0xc0;
++}
++
++
++static void OPL_Reset(void)
++{
++	for (uint16_t r = 0x01; r <= 0xf5; r++)
++		OPL_Write(r, 0);
++	OPL_Write(0x01, 0x20);                         // waveform select on
++	for (uint8_t v = 0; v < NVOICES; v++)
++	{
++		voices[v].used  = 0;
++		voices[v].instr = -1;
++	}
++}
++
++
++static uint8_t OpOffset(uint8_t v)                 // register offset of a voice's modulator; carrier = + 3
++{
++	return (v / 3) * 8 + (v % 3);
++}
++
++
++static const uint8_t __far* Instrument(int16_t i)
++{
++	return genmidi + 8 + i * 36;
++}
++
++
++static void Voice_Load(uint8_t v, int16_t instr)   // the instrument's first voice into OPL voice v
++{
++	if (voices[v].instr == instr)
++		return;
++	voices[v].instr = instr;
++	const uint8_t __far* d = Instrument(instr) + 4;
++	uint8_t m = OpOffset(v), c = m + 3;
++	OPL_Write(0x40 + c, 0x3f);                     // silent while it changes
++	OPL_Write(0x20 + m, d[0]);
++	OPL_Write(0x60 + m, d[1]);
++	OPL_Write(0x80 + m, d[2]);
++	OPL_Write(0xe0 + m, d[3]);
++	OPL_Write(0x40 + m, (d[4] & 0xc0) | (d[5] & 0x3f));
++	OPL_Write(0xc0 + v, d[6]);
++	OPL_Write(0x20 + c, d[7]);
++	OPL_Write(0x60 + c, d[8]);
++	OPL_Write(0x80 + c, d[9]);
++	OPL_Write(0xe0 + c, d[10]);
++}
++
++
++static void Voice_Volume(uint8_t v, uint8_t vol)   // vol 0..127 (note x channel x music volume)
++{
++	const uint8_t __far* d = Instrument(voices[v].instr) + 4;
++	uint8_t extra = volumeAtten[vol];
++	uint8_t car = (d[12] & 0x3f) + extra;
++	if (car > 0x3f)
++		car = 0x3f;
++	OPL_Write(0x40 + OpOffset(v) + 3, (d[11] & 0xc0) | car);
++	if (d[6] & 1)                                  // additive: the modulator is heard too
++	{
++		uint8_t mod = (d[5] & 0x3f) + extra;
++		if (mod > 0x3f)
++			mod = 0x3f;
++		OPL_Write(0x40 + OpOffset(v), (d[4] & 0xc0) | mod);
++	}
++}
++
++
++static void Voice_Off(uint8_t v)
++{
++	OPL_Write(0xb0 + v, voices[v].freq >> 8);       // key bit clear, block and F-number kept
++	voices[v].used = 0;
++}
++
++
++static void Note_Off(uint8_t chan, uint8_t note)
++{
++	for (uint8_t v = 0; v < NVOICES; v++)
++		if (voices[v].used && voices[v].chan == chan && voices[v].note == note)
++			Voice_Off(v);
++}
++
++
++static void Channel_Off(uint8_t chan)
++{
++	for (uint8_t v = 0; v < NVOICES; v++)
++		if (voices[v].used && voices[v].chan == chan)
++			Voice_Off(v);
++}
++
++
++static void Note_On(uint8_t chan, uint8_t note, uint8_t vol)
++{
++	int16_t instr;
++	int16_t key;
++	if (chan == 15)                                // percussion: the instrument is the note
++	{
++		if (note < 35 || note > 81)
++			return;
++		instr = 128 + note - 35;
++	}
++	else
++		instr = chaninstr[chan];
++
++	const uint8_t __far* in = Instrument(instr);
++	uint16_t flags = in[0] | (in[1] << 8);
++	if (flags & 1)
++		key = in[3];                               // fixed note
++	else
++	{
++		int16_t offset = (int16_t)(in[4 + 14] | (in[4 + 15] << 8));
++		key = note + offset;
++	}
++	if (key < 0)
++		key = 0;
++	else if (key > 127)
++		key = 127;
++
++	// a free voice, else the one sounding longest
++	uint8_t best = 0;
++	for (uint8_t v = 0; v < NVOICES; v++)
++	{
++		if (!voices[v].used)
++		{
++			best = v;
++			goto found;
++		}
++		if ((uint16_t)(agecounter - voices[v].age) > (uint16_t)(agecounter - voices[best].age))
++			best = v;
++	}
++	Voice_Off(best);
++found:
++	Voice_Load(best, instr);
++	voices[best].used = 1;
++	voices[best].chan = chan;
++	voices[best].note = note;
++	voices[best].age  = agecounter++;
++
++	uint16_t v = (uint16_t)vol * chanvol[chan] / 127 * musvolume / 15;
++	Voice_Volume(best, v > 127 ? 127 : v);
++
++	uint16_t f = noteTable[key];
++	uint16_t keybits = ((f >> 10) << 2) | ((f & 0x3ff) >> 8);
++	OPL_Write(0xa0 + best, f & 0xff);
++	OPL_Write(0xb0 + best, 0x20 | keybits);
++	voices[best].freq = keybits << 8;              // B0h value without the key bit, for Voice_Off
++}
++
++
++static void Music_Stop(void)
++{
++	playing = false;
++	for (uint8_t v = 0; v < NVOICES; v++)
++		if (voices[v].used)
++			Voice_Off(v);
++}
++
++
++static void Music_Rewind(void)
++{
++	pos   = scorestart;
++	musdelay = 0;
++	for (uint8_t c = 0; c < 16; c++)
++	{
++		chaninstr[c]   = 0;
++		chanvol[c]     = 100;
++		chanlastvol[c] = 100;
++	}
++}
++
++
++//
++// The score, 140 times a second (timer interrupt).
++//
++static void Music_Tick(void)
++{
++	tick++;
++	if (!playing)
++		return;
++	if (musdelay)
++	{
++		if (--musdelay)
++			return;
++	}
++
++	while (playing && musdelay == 0)
++	{
++		uint8_t ev   = score[pos++];
++		uint8_t chan = ev & 15;
++		switch ((ev >> 4) & 7)
++		{
++			case 0:                                // release
++				Note_Off(chan, score[pos++] & 127);
++				break;
++			case 1:                                // play
++			{
++				uint8_t b = score[pos++];
++				if (b & 0x80)
++					chanlastvol[chan] = score[pos++] & 127;
++				Note_On(chan, b & 127, chanlastvol[chan]);
++				break;
++			}
++			case 2:                                // pitch bend (not used)
++				pos++;
++				break;
++			case 3:                                // system event
++			{
++				uint8_t e = score[pos++];
++				if (e == 10 || e == 11)            // all sounds / notes off
++					Channel_Off(chan);
++				break;
++			}
++			case 4:                                // controller
++			{
++				uint8_t ctrl = score[pos++];
++				uint8_t val  = score[pos++];
++				if (ctrl == 0)
++					chaninstr[chan] = val & 127;
++				else if (ctrl == 3)
++					chanvol[chan] = val & 127;
++				break;
++			}
++			case 5:                                // end of measure
++				break;
++			case 6:                                // end of the score
++				Music_Stop();
++				if (looping)
++				{
++					Music_Rewind();
++					playing = true;
++				}
++				return;
++			default:
++				Music_Stop();
++				return;
++		}
++
++		if (ev & 0x80)                             // a musdelay follows the last event of a group
++		{
++			uint16_t d = 0;
++			uint8_t b;
++			do
++			{
++				b = score[pos++];
++				d = (d << 7) | (b & 127);
++			} while (b & 0x80);
++			musdelay = d;
++		}
++
++		if (pos >= scorestart + scorelen)          // ran off the score
++		{
++			Music_Stop();
++			return;
++		}
++	}
++}
++
++
++//
++// Interface for i_audio.c
++//
++
++boolean ADL_Init(void)
++{
++	if (M_CheckParm("-nomusic"))
++		return false;
++	slow = M_CheckParm("-adlibslow") != 0;
++	present = OPL_Detect();
++	if (!present)
++		return false;
++	OPL_Reset();
++	TS_ScheduleTask(Music_Tick, MUS_TICRATE, MUSIC_PRIORITY);
++	printf("I_InitMusic: AdLib music at %Xh\n", ADLIB);
++	return true;
++}
++
++
++void ADL_Shutdown(void)
++{
++	if (!present)
++		return;
++	TS_Terminate(MUSIC_PRIORITY);
++	Music_Stop();
++	OPL_Reset();
++	if (oplog)
++	{
++		FILE* f = fopen("OPLLOG.BIN", "wb");
++		if (f)
++		{
++			static uint8_t buf[256];
++			for (uint16_t i = 0; i < oplogn; i += sizeof(buf))
++			{
++				uint16_t k = oplogn - i < sizeof(buf) ? oplogn - i : sizeof(buf);
++				_fmemcpy(buf, oplog + i, k);
++				fwrite(buf, 1, k, f);
++			}
++			fclose(f);
++		}
++	}
++}
++
++
++static const char* const songnames[] =
++{
++	NULL, "D_E1M1", "D_E1M2", "D_E1M3", "D_E1M4", "D_E1M5", "D_E1M6", "D_E1M7", "D_E1M8", "D_E1M9",
++	"D_INTER", "D_INTRO", "D_VICTOR", "D_INTROA"
++};
++
++
++void ADL_PlaySong(musicenum_t handle, boolean loop)
++{
++	if (!present || handle <= mus_None || handle >= NUMMUSIC)
++		return;
++
++	if (!genmidi)
++	{
++		genmidi = W_GetLumpByNum(W_GetNumForName("GENMIDI"));    // stays static
++		if (M_CheckParm("-opllog"))
++		{
++			oplogmax = 60000;
++			oplog = Z_TryMallocStatic(oplogmax);
++			if (!oplog)
++				oplogmax = 0;
++		}
++	}
++
++	_disable();
++	playing = false;
++	_enable();
++
++	if (score)
++	{
++		Z_ChangeTagToCache(score);
++		score = NULL;
++	}
++
++	songlump = W_GetNumForName(songnames[handle]);
++	score = W_GetLumpByNum(songlump);              // static while it plays
++	scorelen   = score[4] | (score[5] << 8);
++	scorestart = score[6] | (score[7] << 8);
++	looping = loop;
++	Music_Rewind();
++
++	_disable();
++	playing = true;
++	_enable();
++}
++
++
++void ADL_StopSong(void)
++{
++	if (!present)
++		return;
++	_disable();
++	Music_Stop();
++	_enable();
++	if (score)
++	{
++		Z_ChangeTagToCache(score);
++		score = NULL;
++	}
++}
++
++
++void ADL_SetVolume(int16_t volume)                 // 0..15
++{
++	musvolume = volume < 0 ? 0 : volume > 15 ? 15 : volume;
++}
+diff --git a/i_adlibt.h b/i_adlibt.h
+new file mode 100644
+index 0000000..c9e1910
+--- /dev/null
++++ b/i_adlibt.h
+@@ -0,0 +1,26 @@
++// i_adlibt.h: made by tools/make_doom_tables.py. AdLib music tables for i_adlib.c.
++// noteTable[n] = (block << 10) | F-number of MIDI note n; volumeAtten[v] = 0.75 dB steps for volume v.
++static const uint16_t __far noteTable[128] =
++{
++    172,183,194,205,217,230,244,258,274,290,307,326,345,365,387,410,
++    435,460,488,517,547,580,615,651,690,731,774,820,869,921,975,1541,
++    1571,1604,1639,1675,1714,1755,1798,1844,1893,1945,1999,2565,2595,2628,2663,2699,
++    2738,2779,2822,2868,2917,2969,3023,3589,3619,3652,3687,3723,3762,3803,3846,3892,
++    3941,3993,4047,4613,4643,4676,4711,4747,4786,4827,4870,4916,4965,5017,5071,5637,
++    5667,5700,5735,5771,5810,5851,5894,5940,5989,6041,6095,6661,6691,6724,6759,6795,
++    6834,6875,6918,6964,7013,7065,7119,7685,7715,7748,7783,7819,7858,7899,7942,7988,
++    8037,8089,8143,8191,8191,8191,8191,8191,8191,8191,8191,8191,8191,8191,8191,8191,
++};
++
++static const uint8_t __far volumeAtten[128] =
++{
++    63,63,63,63,63,63,63,63,63,61,59,57,55,53,51,49,
++    48,47,45,44,43,42,41,40,39,38,37,36,35,34,33,33,
++    32,31,31,30,29,29,28,27,27,26,26,25,25,24,24,23,
++    23,22,22,21,21,20,20,19,19,19,18,18,17,17,17,16,
++    16,16,15,15,14,14,14,13,13,13,13,12,12,12,11,11,
++    11,10,10,10,10,9,9,9,8,8,8,8,7,7,7,7,
++    6,6,6,6,6,5,5,5,5,4,4,4,4,4,3,3,
++    3,3,3,2,2,2,2,2,1,1,1,1,1,0,0,0,
++};
++
+diff --git a/i_audio.c b/i_audio.c
+index ec7ebd2..a07df86 100644
+--- a/i_audio.c
++++ b/i_audio.c
+@@ -94,11 +94,24 @@ int16_t I_StartSound(sfxenum_t id, int16_t channel, int16_t vol, int16_t sep)
+ }
+ 
+ 
++#if defined PCXT_MUSIC
++boolean ADL_Init(void);
++void ADL_Shutdown(void);
++void ADL_PlaySong(musicenum_t handle, boolean looping);
++void ADL_StopSong(void);
++void ADL_SetVolume(int16_t volume);
++#endif
++
++
+ void I_InitSound(void)
+ {
+ 	if (M_CheckParm("-nosound") || M_CheckParm("-nosfx"))
+ 		nosfxparm = true;
+ 
++#if defined PCXT_MUSIC
++	nomusicparm = M_CheckParm("-nosound") || !ADL_Init();
++#endif
++
+ 	if (nomusicparm && nosfxparm)
+ 		return;
+ 
+@@ -117,6 +130,9 @@ void I_InitSound2(void)
+ 
+ void I_ShutdownSound(void)
+ {
++#if defined PCXT_MUSIC
++	ADL_Shutdown();
++#endif
+ 	if (nosfxparm)
+ 		return;
+ 
+@@ -126,17 +142,28 @@ void I_ShutdownSound(void)
+ 
+ void I_PlaySong(musicenum_t handle, boolean looping)
+ {
++#if defined PCXT_MUSIC
++	ADL_PlaySong(handle, looping);
++#else
+ 	UNUSED(handle);
+ 	UNUSED(looping);
++#endif
+ }
+ 
+ 
+ void I_StopSong(musicenum_t handle)
+ {
+ 	UNUSED(handle);
++#if defined PCXT_MUSIC
++	ADL_StopSong();
++#endif
+ }
+ 
+ void I_SetMusicVolume(int16_t volume)
+ {
++#if defined PCXT_MUSIC
++	ADL_SetVolume(volume);
++#else
+ 	UNUSED(volume);
++#endif
+ }
+diff --git a/i_system.c b/i_system.c
+index 767ccf3..5bbd185 100644
+--- a/i_system.c
++++ b/i_system.c
+@@ -34,6 +34,7 @@
+ #include "a_taskmn.h"
+ #include "d_main.h"
+ #include "i_system.h"
++#include "i_video.h"
+ #include "globdata.h"
+ 
+ 
+@@ -118,6 +119,7 @@ void I_InitKeyboard(void)
+ #define SC_PERIOD			0x34
+ #define SC_ALT				0x38
+ #define SC_SPACE			0x39
++#define SC_F9				0x43
+ #define SC_F10				0x44
+ #define SC_UPARROW			0x48
+ #define SC_DOWNARROW		0x50
+@@ -238,6 +240,13 @@ void I_StartTic(void)
+ 				continue;
+ #endif
+ 
++#if defined PCXT_GPU
++			case SC_F9:                                // PC/XT build: GPU on / off (i_vpcxt.c)
++				if (ev.type == ev_keydown)
++					I_ToggleGpu();
++				continue;
++#endif
++
+ 			case SC_F10:
+ 				I_Quit();
+ 			default:
+diff --git a/i_video.h b/i_video.h
+index 356c450..31879fb 100644
+--- a/i_video.h
++++ b/i_video.h
+@@ -34,12 +34,19 @@ void I_ShutdownGraphics(void);
+ void I_ReloadPalette(void);
+ void I_SetPalette(int8_t pal);
+ void I_FinishUpdate(void);
++#if defined PCXT_GPU
++void I_GpuFence(void);                             // PC/XT build: wait until the GPU has run every queued command
++void I_GpuLogEnd(void);
++void I_ToggleGpu(void);                            // PC/XT build: F9
++boolean I_GpuDrawing(void);                        // PC/XT build: the GPU draws right now                            // PC/XT build: -gpulog, at the end of the 3D view
++#endif
+ 
+ 
+ void R_DrawColumnSprite(const draw_column_vars_t *dcvars);
+ void R_DrawColumnWall(const draw_column_vars_t *dcvars);
+ void R_DrawColumnFlat(uint8_t color, const draw_column_vars_t *dcvars);
+ void R_DrawFuzzColumn (const draw_column_vars_t *dcvars);
++void R_DrawColumn(const draw_column_vars_t *dcvars);   // the sky with textured floors (r_sky.c)
+ 
+ #if !defined FLAT_SPAN
+ typedef struct {
+diff --git a/i_vpcxt.c b/i_vpcxt.c
+new file mode 100644
+index 0000000..7d18293
+--- /dev/null
++++ b/i_vpcxt.c
+@@ -0,0 +1,1139 @@
++/*-----------------------------------------------------------------------------
++ *
++ *
++ *  Copyright (C) 2023-2025 Frenkel Smeijers
++ *
++ *  This program is free software; you can redistribute it and/or
++ *  modify it under the terms of the GNU General Public License
++ *  as published by the Free Software Foundation; either version 2
++ *  of the License, or (at your option) any later version.
++ *
++ *  This program is distributed in the hope that it will be useful,
++ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
++ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ *  GNU General Public License for more details.
++ *
++ *  You should have received a copy of the GNU General Public License
++ *  along with this program; if not, write to the Free Software
++ *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA
++ *  02111-1307, USA.
++ *
++ * DESCRIPTION:
++ *      Video code for VGA Mode 13h 320x200 256 colors, PC/XT build: 240x128 view,
++ *      columns, spans and fills drawn by our GPU's Doom engine (I/O 2C0h, docs/gpu_design.md
++ *      stage 5), or by the same engine in C when there is no GPU.
++ *      Modified for the ECE 385 PC/XT project from Doom8088's i_vvga13.c (GPL-2).
++ *
++ *-----------------------------------------------------------------------------*/
++ 
++#include <conio.h>
++#include <dos.h>
++#include <stdint.h>
++#include <stdio.h>
++
++#include "compiler.h"
++
++#include "i_system.h"
++#include "i_video.h"
++#include "m_random.h"
++#include "r_defs.h"
++#include "v_video.h"
++#include "w_wad.h"
++#include "doomdef.h"
++#include "r_main.h"
++
++#include "globdata.h"
++
++
++extern const int16_t CENTERY;
++
++// The screen is [SCREENWIDTH * SCREENHEIGHT];
++static uint8_t __far* _s_screen;
++static uint8_t __far* vgascreen;
++
++
++static int16_t palettelumpnum;
++
++
++#define GPU_PORT   0x2C0
++#define GPU_STATUS (GPU_PORT + 2)
++#define GPU_CTRL   (GPU_PORT + 4)
++
++static boolean  gpu;                               // the GPU draws (F9 switches it at run time)
++static boolean  gpufound;                          // a GPU answered at start-up
++static void D_LoadColormaps(void);
++static uint16_t badcols, badspans;                 // draws outside the view (skipped), reported at exit
++static uint16_t gpuwords;                          // words sent since the FIFO last had room for 512
++static boolean  cmaploaded;
++static const uint8_t __far* engcmap;               // C engine: the colormaps it was given (34h)
++
++static uint32_t D_Phys(const void __far* p)
++{
++	return (((uint32_t)D_FP_SEG(p)) << 4) + D_FP_OFF(p);
++}
++
++static uint8_t __far* D_Far(uint32_t a)
++{
++	return D_MK_FP((uint16_t)(a >> 4), (uint16_t)(a & 15));
++}
++
++static void D_Room(uint16_t n)
++{
++	if (gpuwords + n > 500)
++	{
++		while (!(inp(GPU_STATUS) & 0x20))          // wait for 512 free words in the FIFO
++			;
++		gpuwords = 0;
++	}
++	gpuwords += n;
++}
++
++#define D_OUT(w) outpw(GPU_PORT, (uint16_t)(w))
++
++//
++// -gpulog n: for frame n, record every GPU command word the renderer issues (whether or not a GPU is there)
++// and, at the end of the 3D view, save PC memory and the words: GPUMEM.BIN (640 KB), GPUCMD.BIN, GPUINFO.TXT.
++// tools/doom_gpu_check.py replays the words on the GPU model and compares with what the C engine drew.
++//
++static uint16_t __far* gpulog;
++static uint16_t __far* gpusrc;                     // per command: sum of its source bytes when it was issued
++static uint16_t gpulogn, gpulogmax, gpusrcn;
++static boolean  gpulogging;
++static uint16_t framecount;
++
++static void D_Log(const uint16_t* w, uint8_t n, const uint8_t __far* src, uint16_t srclen)
++{
++	if (!gpulogging || gpulogn + n > gpulogmax)
++		return;
++	for (uint8_t i = 0; i < n; i++)
++		gpulog[gpulogn++] = w[i];
++	uint16_t sum = 0;
++	for (uint16_t i = 0; i < srclen; i++)
++		sum += src[i] * (uint16_t)(i + 1);         // position-weighted: a reordered column changes it
++	gpusrc[gpusrcn++] = sum;
++}
++
++void I_GpuFence(void)
++{
++	if (gpu)
++	{
++		while (inp(GPU_STATUS) & 0x01)             // busy
++			;
++		gpuwords = 0;
++	}
++}
++
++
++
++void I_ReloadPalette(void)
++{
++	char lumpName[8] = "PLAYPAL";
++	if (_g_gamma != 0)
++	{
++		lumpName[7] = '0' + _g_gamma;
++	}
++
++	palettelumpnum = W_GetNumForName(lumpName);
++}
++
++
++#define PEL_WRITE_ADR   0x3c8
++#define PEL_DATA        0x3c9
++
++
++static const uint8_t colors[14][3] =
++{
++	// normal
++	{0, 0, 0},
++
++	// red
++	{0x07, 0, 0},
++	{0x0e, 0, 0},
++	{0x15, 0, 0},
++	{0x1c, 0, 0},
++	{0x23, 0, 0},
++	{0x2a, 0, 0},
++	{0x31, 0, 0},
++	{0x3b, 0, 0},
++
++	// yellow
++	{0x06, 0x05, 0x02},
++	{0x0d, 0x0b, 0x04},
++	{0x14, 0x11, 0x06},
++	{0x1a, 0x17, 0x08},
++
++	// green
++	{0, 0x08, 0}
++};
++
++
++static void I_UploadNewPalette(int8_t pal)
++{
++	// This is used to replace the current 256 colour cmap with a new one
++	// Used by 256 colour PseudoColor modes
++
++	const uint8_t __far* palette_lump = W_TryGetLumpByNum(palettelumpnum);
++	if (palette_lump != NULL)
++	{
++		const byte __far* palette = &palette_lump[pal * 256 * 3];
++		outp(PEL_WRITE_ADR, 0);
++		for (int_fast16_t i = 0; i < 256 * 3; i++)
++			outp(PEL_DATA, (*palette++) >> 2);
++
++		Z_ChangeTagToCache(palette_lump);
++	}
++	else
++	{
++		outp(PEL_WRITE_ADR, 0);
++		outp(PEL_DATA, colors[pal][0]);
++		outp(PEL_DATA, colors[pal][1]);
++		outp(PEL_DATA, colors[pal][2]);
++	}
++}
++
++
++void I_InitGraphicsHardwareSpecificCode(void)
++{
++	I_SetScreenMode(0x13);
++	I_ReloadPalette();
++	I_UploadNewPalette(0);
++
++	__djgpp_nearptr_enable();
++	vgascreen = D_MK_FP(0xa000, ((SCREENWIDTH_VGA - SCREENWIDTH) / 2) + (((SCREENHEIGHT_VGA - SCREENHEIGHT) / 2) * SCREENWIDTH_VGA) + __djgpp_conventional_base);
++
++	_s_screen = Z_MallocStatic(SCREENWIDTH * SCREENHEIGHT);
++	_fmemset(_s_screen, 0, SCREENWIDTH * SCREENHEIGHT);
++
++	// Our GPU answers on port 2C4h (bit 0 = show the GPU picture); a PC without it reads FFh there.
++	outp(GPU_CTRL, 0);
++	uint8_t r0 = inp(GPU_CTRL);
++	outp(GPU_CTRL, 1);
++	uint8_t r1 = inp(GPU_CTRL);
++	gpufound = (r0 == 0 && r1 == 1);
++	gpu      = gpufound && !M_CheckParm("-nogpu");
++
++	if (gpufound)
++	{
++		D_Room(6);
++		D_OUT(0x003F); D_OUT(SCREENWIDTH);          // column stride
++		D_OUT(0x0001); D_OUT(0);                    // both banks black around the 240x160 picture
++		D_OUT(0x0003);
++		D_OUT(0x0001); D_OUT(0);
++		I_GpuFence();
++		outp(GPU_CTRL, gpu ? 1 : 0);               // -nogpu: the CPU draws, into the normal VGA picture
++	}
++}
++
++
++static boolean drawStatusBar = true;
++
++
++static void I_DrawBuffer(uint8_t __far* buffer)
++{
++	if (gpu)                                       // blit into the back bank, show it at the next vertical blank
++	{
++		uint32_t s = D_Phys(buffer);
++		D_Room(8);
++		D_OUT(0x0033); D_OUT(s); D_OUT(s >> 16); D_OUT(SCREENWIDTH); D_OUT(SCREENHEIGHT); D_OUT(SCREENWIDTH);
++		D_OUT(((SCREENWIDTH_VGA - SCREENWIDTH) / 2) + ((SCREENHEIGHT_VGA - SCREENHEIGHT) / 2) * SCREENWIDTH_VGA);
++		D_OUT(0x0003);
++		return;
++	}
++
++	uint8_t __far* src = buffer;
++	uint8_t __far* dst = vgascreen;
++
++	for (uint_fast8_t y = 0; y < SCREENHEIGHT - ST_HEIGHT; y++)
++	{
++		_fmemcpy(dst, src, SCREENWIDTH);
++		dst += SCREENWIDTH_VGA;
++		src += SCREENWIDTH;
++	}
++
++	if (drawStatusBar)
++	{
++		for (uint_fast8_t y = 0; y < ST_HEIGHT; y++)
++		{
++			_fmemcpy(dst, src, SCREENWIDTH);
++			dst += SCREENWIDTH_VGA;
++			src += SCREENWIDTH;
++		}
++	}
++	drawStatusBar = true;
++}
++
++
++boolean I_GpuDrawing(void)
++{
++	return gpu;
++}
++
++
++//
++// F9: switch between our GPU and the CPU drawing, while the game runs, to show the difference. The picture
++// is the same; the frame counter (turned on here, in the status bar's ammo field and on the hex displays as
++// the POST code) shows the speed.
++//
++void I_ToggleGpu(void)
++{
++	_g_fps_show = true;
++	if (!gpufound)
++	{
++		_g_player.message = "NO GPU: THE CPU DRAWS";
++		return;
++	}
++
++	I_GpuFence();
++	gpu = !gpu;
++	drawStatusBar = true;                          // the next copy redraws all of it
++	if (gpu)
++	{
++		D_LoadColormaps();                         // texture memory may have changed meanwhile
++		outp(GPU_CTRL, 1);
++		_g_player.message = "GPU ON: OUR GPU DRAWS";
++	}
++	else
++	{
++		outp(GPU_CTRL, 0);                         // show the VGA memory the CPU copies frames into
++		_g_player.message = "GPU OFF: THE 8088 DRAWS";
++	}
++}
++
++
++void I_ShutdownGraphics(void)
++{
++	if (badcols || badspans)
++		printf("PC/XT renderer: %u columns and %u spans outside the view were skipped\n", badcols, badspans);
++	if (gpu)
++	{
++		I_GpuFence();
++		outp(GPU_CTRL, 0);                         // back to the normal VGA picture
++	}
++	I_SetScreenMode(3);
++}
++
++
++static int8_t newpal;
++
++
++//
++// I_SetPalette
++//
++void I_SetPalette(int8_t pal)
++{
++	newpal = pal;
++}
++
++
++//
++// I_FinishUpdate
++//
++
++#define NO_PALETTE_CHANGE 100
++
++//
++// -shot n1 n2 ...: save frames n1, n2, ... (counted from the first) as SHOTnnnn.RAW: 768 bytes of
++// palette (VGA 6-bit values) and SCREENWIDTH x SCREENHEIGHT pixels. For testing (tools/doom_shots.py).
++//
++#include <stdio.h>
++#include <stdlib.h>
++
++static void I_Screenshot(void)
++{
++	static int16_t shotarg = -1;
++	static uint16_t frame;
++
++	if (shotarg == -1)
++		shotarg = M_CheckParm("-shot");
++	frame++;
++	if (!shotarg)
++		return;
++
++	for (int16_t i = shotarg + 1; M_GetParm(i) != NULL && M_GetParm(i)[0] != '-'; i++)
++	{
++		if ((uint16_t)atoi(M_GetParm(i)) == frame)
++		{
++			I_GpuFence();
++			char name[] = "SHOT0000.RAW";
++			name[4] = '0' + (frame / 1000) % 10;
++			name[5] = '0' + (frame / 100) % 10;
++			name[6] = '0' + (frame / 10) % 10;
++			name[7] = '0' + frame % 10;
++			FILE* f = fopen(name, "wb");
++			if (f)
++			{
++				const uint8_t __far* pal = W_TryGetLumpByNum(palettelumpnum);
++				static uint8_t line[256];
++				for (int16_t c = 0; c < 3; c++)
++				{
++					for (int16_t k = 0; k < 256; k++)
++						line[k] = pal ? pal[c * 256 + k] >> 2 : 0;
++					fwrite(line, 1, 256, f);
++				}
++				if (pal)
++					Z_ChangeTagToCache(pal);
++				for (int16_t y = 0; y < SCREENHEIGHT; y++)
++				{
++					_fmemcpy(line, _s_screen + y * SCREENWIDTH, SCREENWIDTH);
++					fwrite(line, 1, SCREENWIDTH, f);
++				}
++				fclose(f);
++			}
++		}
++	}
++}
++
++
++static void D_WriteFar(FILE* f, const uint8_t __far* p, uint32_t n)
++{
++	static uint8_t buf[256];
++	while (n)
++	{
++		uint16_t k = n > sizeof(buf) ? sizeof(buf) : (uint16_t)n;
++		_fmemcpy(buf, p, k);
++		fwrite(buf, 1, k, f);
++		p = D_Far(D_Phys(p) + k);
++		n -= k;
++	}
++}
++
++void I_GpuLogEnd(void)                             // end of the 3D view (R_RenderPlayerView)
++{
++	if (!gpulogging)
++		return;
++	gpulogging = false;
++	I_GpuFence();
++
++	FILE* f = fopen("GPUMEM.BIN", "wb");
++	if (f)
++	{
++		D_WriteFar(f, D_Far(0), 0xA0000);
++		fclose(f);
++	}
++	f = fopen("GPUCMD.BIN", "wb");
++	if (f)
++	{
++		D_WriteFar(f, (const uint8_t __far*)gpulog, (uint32_t)gpulogn * 2);
++		fclose(f);
++	}
++	f = fopen("GPUSRC.BIN", "wb");
++	if (f)
++	{
++		D_WriteFar(f, (const uint8_t __far*)gpusrc, (uint32_t)gpusrcn * 2);
++		fclose(f);
++	}
++	f = fopen("GPUINFO.TXT", "w");
++	if (f)
++	{
++		fprintf(f, "frame %u\nscreen %lu\nwords %u\nwidth %u\nviewheight %u\nfull %u\n", framecount + 1,
++		        D_Phys(_s_screen), gpulogn, SCREENWIDTH, VIEWWINDOWHEIGHT, gpulogn + 10 > gpulogmax ? 1 : 0);
++		fclose(f);
++	}
++}
++
++
++void I_FinishUpdate(void)
++{
++	if (newpal != NO_PALETTE_CHANGE)
++	{
++		I_UploadNewPalette(newpal);
++		newpal = NO_PALETTE_CHANGE;
++	}
++
++	I_DrawBuffer(_s_screen);
++	I_Screenshot();
++
++	framecount++;
++	static int16_t logarg = -1;
++	if (logarg == -1)
++		logarg = M_CheckParm("-gpulog");
++	if (logarg && M_GetParm(logarg + 1) && (uint16_t)atoi(M_GetParm(logarg + 1)) == framecount + 1)
++	{
++		gpulogmax = 14000;
++		gpulog = Z_MallocStatic(gpulogmax * 2);
++		gpusrc = Z_MallocStatic(gpulogmax / 4 * 2);
++		gpulogn = 0;
++		gpusrcn = 0;
++		gpulogging = true;
++		uint32_t cs = D_Phys((const uint8_t __far*)fullcolormap);
++		uint16_t w1[2] = {0x003F, SCREENWIDTH};
++		uint16_t w2[4] = {0x0034, (uint16_t)cs, (uint16_t)(cs >> 16), 34 * 256};
++		D_Log(w1, 2, (const uint8_t __far*)fullcolormap, 0);   // stride and colormap load come first in the log
++		D_Log(w2, 4, (const uint8_t __far*)fullcolormap, 34 * 256);
++	}
++}
++
++
++//
++// A column is a vertical slice/span from a wall texture that,
++//  given the DOOM style restrictions on the view orientation,
++//  will always have constant z depth.
++// Thus a special case loop for very fast rendering can
++//  be used. It has also been used with Wolfenstein 3D.
++//
++
++#define COLEXTRABITS (8 - 1)
++#define COLBITS (8 + 1)
++
++//
++// The GPU's Doom engine. Every column, span and fill is one command to the GPU (I/O 2C0h); the GPU draws
++// it into _s_screen in PC memory through the RAM cache, exactly as the C loops below would. A finished frame
++// is blitted into the GPU's back bank and shown at the next vertical blank (no tearing, no CPU copy).
++// Without the GPU (or with -nogpu) the same commands run in C, so this build also runs on any VGA PC and
++// in DOSBox. Before the CPU touches _s_screen, or memory a queued command may still read, it calls
++// I_GpuFence(), which waits until the GPU has finished every command.
++//
++
++#if defined DBG_TAGS
++static void D_CheckDest(uint32_t d, uint32_t last, const char* what)
++{
++	uint32_t s0 = D_Phys(_s_screen);
++	if (d < s0 || last >= s0 + (uint32_t)SCREENWIDTH * SCREENHEIGHT)
++		I_Error("%s writes outside the frame: %lx..%lx, frame %lx", what, d, last, s0);
++}
++#else
++#define D_CheckDest(d, last, what)
++#endif
++
++static void D_LoadColormaps(void)
++{
++	uint32_t s = D_Phys((const uint8_t __far*)fullcolormap);
++	cmaploaded = true;
++	engcmap = D_Far(s);                            // for the C engine (F9 can switch to it at any time)
++	if (gpu)
++	{
++		D_Room(4);
++		D_OUT(0x0034); D_OUT(s); D_OUT(s >> 16); D_OUT(34 * 256);
++	}
++}
++
++static void D_Column(uint8_t __far* dst, const uint8_t* cmap, int16_t count, const byte __far* src, uint16_t frac, uint16_t step)
++{
++	if (!cmaploaded)
++		D_LoadColormaps();
++
++	uint32_t d  = D_Phys(dst);
++	uint32_t s  = D_Phys(src);
++	uint16_t cm = (uint16_t)(cmap - fullcolormap) >> 8;
++	D_CheckDest(d, d + (uint32_t)(count - 1) * SCREENWIDTH, "column");
++	if (gpulogging)
++	{
++		uint16_t w[8] = {0x0030, (uint16_t)d, (cm << 8) | (uint16_t)(d >> 16), count, (uint16_t)s, (uint16_t)(s >> 16), frac, step};
++		D_Log(w, 8, src, 128);
++	}
++
++	if (gpu)
++	{
++		D_Room(8);
++		D_OUT(0x0030); D_OUT(d); D_OUT((cm << 8) | (uint16_t)(d >> 16)); D_OUT(count);
++		D_OUT(s); D_OUT(s >> 16); D_OUT(frac); D_OUT(step);
++	}
++	else
++	{
++		const uint8_t __far* c = engcmap + cm * 256;
++		uint8_t __far* dp = D_Far(d);
++		const uint8_t __far* sp = D_Far(s);
++		while (count--)
++		{
++			*dp = c[sp[(frac >> COLBITS) & 127]];
++			dp += SCREENWIDTH;
++			frac += step;
++		}
++	}
++}
++
++static void D_Span(uint8_t __far* dst, const uint8_t* cmap, uint16_t count, const byte __far* src, uint32_t position, uint32_t step)
++{
++	if (!cmaploaded)
++		D_LoadColormaps();
++
++	uint32_t d  = D_Phys(dst);
++	uint32_t s  = D_Phys(src);
++	uint16_t cm = (uint16_t)(cmap - fullcolormap) >> 8;
++	D_CheckDest(d, d + count - 1, "span");
++	if (gpulogging)
++	{
++		uint16_t w[10] = {0x0031, (uint16_t)d, (cm << 8) | (uint16_t)(d >> 16), count, (uint16_t)s, (uint16_t)(s >> 16),
++		                  (uint16_t)position, (uint16_t)(position >> 16), (uint16_t)step, (uint16_t)(step >> 16)};
++		D_Log(w, 10, src, 4096);
++	}
++
++	if (gpu)
++	{
++		D_Room(10);
++		D_OUT(0x0031); D_OUT(d); D_OUT((cm << 8) | (uint16_t)(d >> 16)); D_OUT(count);
++		D_OUT(s); D_OUT(s >> 16); D_OUT(position); D_OUT(position >> 16); D_OUT(step); D_OUT(step >> 16);
++	}
++	else
++	{
++		const uint8_t __far* c = engcmap + cm * 256;
++		uint8_t __far* dp = D_Far(d);
++		const uint8_t __far* sp = D_Far(s);
++		while (count--)
++		{
++			*dp++ = c[sp[((uint16_t)(position >> 4) & 0x0fc0) | (uint16_t)(position >> 26)]];
++			position += step;
++		}
++
++	}
++}
++
++static void D_Fill(uint8_t __far* dst, uint8_t colour, int16_t count)
++{
++	uint32_t d = D_Phys(dst);
++	D_CheckDest(d, d + (uint32_t)(count - 1) * SCREENWIDTH, "fill");
++	if (gpulogging)
++	{
++		uint16_t w[4] = {0x0032, (uint16_t)d, ((uint16_t)colour << 8) | (uint16_t)(d >> 16), (uint16_t)count};
++		D_Log(w, 4, (const uint8_t __far*)w, 0);
++	}
++
++	if (gpu)
++	{
++		D_Room(4);
++		D_OUT(0x0032); D_OUT(d); D_OUT(((uint16_t)colour << 8) | (uint16_t)(d >> 16)); D_OUT(count);
++	}
++	else
++	{
++		uint8_t __far* dp = D_Far(d);
++		while (count--)
++		{
++			*dp = colour;
++			dp += SCREENWIDTH;
++		}
++	}
++}
++
++
++void R_DrawColumnSprite(const draw_column_vars_t *dcvars)
++{
++	int16_t count = (dcvars->yh - dcvars->yl) + 1;
++
++	// Zero length, column does not exceed a pixel.
++	if (count <= 0)
++		return;
++
++	if (dcvars->yl < 0 || dcvars->yh >= SCREENHEIGHT || dcvars->x < 0 || dcvars->x >= SCREENWIDTH)
++	{
++		badcols++;
++		return;
++	}
++
++	uint8_t __far* dst = _s_screen + (dcvars->yl * SCREENWIDTH) + dcvars->x;
++
++	const uint16_t fracstep = dcvars->fracstep;
++	uint16_t frac = (dcvars->texturemid >> COLEXTRABITS) + (dcvars->yl - CENTERY) * fracstep;
++
++	D_Column(dst, dcvars->colormap, count, dcvars->source, frac, fracstep);
++}
++
++
++void R_DrawColumnWall(const draw_column_vars_t *dcvars)
++{
++	R_DrawColumnSprite(dcvars);
++}
++
++
++void R_DrawColumn(const draw_column_vars_t *dcvars)   // the sky, with textured floors (r_sky.c)
++{
++	R_DrawColumnSprite(dcvars);
++}
++
++
++void R_DrawColumnFlat(uint8_t col, const draw_column_vars_t *dcvars)
++{
++	int16_t count = (dcvars->yh - dcvars->yl) + 1;
++
++	// Zero length, column does not exceed a pixel.
++	if (count <= 0)
++		return;
++
++	if (dcvars->yl < 0 || dcvars->yh >= SCREENHEIGHT || dcvars->x < 0 || dcvars->x >= SCREENWIDTH)
++	{
++		badcols++;
++		return;
++	}
++
++	D_Fill(_s_screen + (dcvars->yl * SCREENWIDTH) + dcvars->x, col, count);
++}
++
++
++#define FUZZOFF 120 /* SCREENWIDTH / 2 so it fits in an int8_t */
++#define FUZZTABLE 50
++
++static const int8_t fuzzoffset[FUZZTABLE] =
++{
++	FUZZOFF,-FUZZOFF,FUZZOFF,-FUZZOFF,FUZZOFF,FUZZOFF,-FUZZOFF,
++	FUZZOFF,FUZZOFF,-FUZZOFF,FUZZOFF,FUZZOFF,FUZZOFF,-FUZZOFF,
++	FUZZOFF,FUZZOFF,FUZZOFF,-FUZZOFF,-FUZZOFF,-FUZZOFF,-FUZZOFF,
++	FUZZOFF,-FUZZOFF,-FUZZOFF,FUZZOFF,FUZZOFF,FUZZOFF,FUZZOFF,-FUZZOFF,
++	FUZZOFF,-FUZZOFF,FUZZOFF,FUZZOFF,-FUZZOFF,-FUZZOFF,FUZZOFF,
++	FUZZOFF,-FUZZOFF,-FUZZOFF,-FUZZOFF,-FUZZOFF,FUZZOFF,FUZZOFF,
++	FUZZOFF,FUZZOFF,-FUZZOFF,FUZZOFF,FUZZOFF,-FUZZOFF,FUZZOFF
++};
++
++//
++// Framebuffer postprocessing.
++// Creates a fuzzy image by copying pixels
++//  from adjacent ones to left and right.
++// Used with an all black colormap, this
++//  could create the SHADOW effect,
++//  i.e. spectres and invisible players.
++//
++void R_DrawFuzzColumn(const draw_column_vars_t *dcvars)
++{
++	int16_t dc_yl = dcvars->yl;
++	int16_t dc_yh = dcvars->yh;
++
++	// Adjust borders. Low...
++	if (dc_yl <= 0)
++		dc_yl = 1;
++
++	// .. and high.
++	if (dc_yh >= VIEWWINDOWHEIGHT - 1)
++		dc_yh = VIEWWINDOWHEIGHT - 2;
++
++	int16_t count = (dc_yh - dc_yl) + 1;
++
++	// Zero length, column does not exceed a pixel.
++	if (count <= 0)
++		return;
++
++	const uint8_t* colormap = &fullcolormap[6 * 256];
++
++	uint8_t __far* dest = _s_screen + (dc_yl * SCREENWIDTH) + dcvars->x;
++
++	static int16_t fuzzpos = 0;
++
++	I_GpuFence();                                  // reads the pixels around it: the GPU must be done
++
++	if (gpulogging)                                // -gpulog: mark the pixels the CPU draws here (not a GPU command)
++	{
++		uint32_t fd = D_Phys(dest);
++		uint16_t w[4] = {0x007E, (uint16_t)fd, (uint16_t)(fd >> 16), (uint16_t)count};
++		D_Log(w, 4, (const uint8_t __far*)dest, 0);
++	}
++
++	do
++	{
++		*dest = colormap[dest[fuzzoffset[fuzzpos] * 2]];
++		dest += SCREENWIDTH;
++
++		fuzzpos++;
++		if (fuzzpos >= FUZZTABLE)
++			fuzzpos = 0;
++
++	} while(--count);
++}
++
++
++#if !defined FLAT_SPAN
++void R_DrawSpan(uint16_t y, uint16_t x1, uint16_t x2, const draw_span_vars_t *dsvars)
++{
++	if (x2 <= x1)
++		return;
++	if (x2 > VIEWWINDOWWIDTH || y >= VIEWWINDOWHEIGHT)
++	{
++		badspans++;
++		return;
++	}
++	uint16_t count = (x2 - x1);
++
++	D_Span(_s_screen + (y * SCREENWIDTH) + x1, dsvars->colormap, count, dsvars->source, dsvars->position, dsvars->step);
++}
++#endif
++
++
++//
++// V_ClearViewWindow
++//
++void V_ClearViewWindow(void)
++{
++	I_GpuFence();
++	_fmemset(_s_screen, 0, SCREENWIDTH * (SCREENHEIGHT - ST_HEIGHT));
++}
++
++
++void V_InitDrawLine(void)
++{
++	// Do nothing
++}
++
++
++void V_ShutdownDrawLine(void)
++{
++	// Do nothing
++}
++
++
++//
++// V_DrawLine()
++//
++// Draw a line in the frame buffer.
++// Classic Bresenham w/ whatever optimizations needed for speed
++//
++// Passed the frame coordinates of line, and the color to be drawn
++// Returns nothing
++//
++void V_DrawLine(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint8_t color)
++{
++	I_GpuFence();
++	int16_t dx = abs(x1 - x0);
++	int16_t sx = x0 < x1 ? 1 : -1;
++
++	int16_t dy = -abs(y1 - y0);
++	int16_t sy = y0 < y1 ? 1 : -1;
++
++	int16_t err = dx + dy;
++
++	while (true)
++	{
++		_s_screen[y0 * SCREENWIDTH + x0] = color;
++
++		if (x0 == x1 && y0 == y1)
++			break;
++
++		int16_t e2 = 2 * err;
++
++		if (e2 >= dy)
++		{
++			err += dy;
++			x0  += sx;
++		}
++
++		if (e2 <= dx)
++		{
++			err += dx;
++			y0  += sy;
++		}
++	}
++}
++
++
++/*
++ * V_DrawBackground tiles a 64x64 patch over the entire screen, providing the
++ * background for the Help and Setup screens, and plot text between levels.
++ * cphipps - used to have M_DrawBackground, but that was used the framebuffer
++ * directly, so this is my code from the equivalent function in f_finale.c
++ */
++void V_DrawBackground(int16_t backgroundnum)
++{
++	I_GpuFence();
++	/* erase the entire screen to a tiled background */
++	const byte __far* src = W_GetLumpByNum(backgroundnum);
++
++	for (int16_t y = 0; y < SCREENHEIGHT; y++)
++	{
++		for (int16_t x = 0; x < SCREENWIDTH; x += 64)
++		{
++			uint8_t __far* d = &_s_screen[y * SCREENWIDTH + x];
++			const byte __far* s = &src[((y & 63) * 64)];
++
++			size_t len = 64;
++
++			if (SCREENWIDTH - x < 64)
++				len = SCREENWIDTH - x;
++
++			_fmemcpy(d, s, len);
++		}
++	}
++
++	Z_ChangeTagToCache(src);
++}
++
++
++void V_DrawRaw(int16_t num, uint16_t offset)
++{
++	I_GpuFence();
++	const uint8_t __far* lump = W_TryGetLumpByNum(num);
++
++	if (lump != NULL)
++	{
++		uint16_t lumpLength = W_LumpLength(num);
++		_fmemcpy(&_s_screen[offset], lump, lumpLength);
++		Z_ChangeTagToCache(lump);
++	}
++	else
++		W_ReadLumpByNum(num, &_s_screen[offset]);
++}
++
++
++void ST_Drawer(void)
++{
++	if (ST_NeedUpdate())
++		ST_doRefresh();
++	else
++		drawStatusBar = false;
++}
++
++
++void V_DrawPatchNotScaled(int16_t x, int16_t y, const patch_t __far* patch)
++{
++	I_GpuFence();
++	y -= patch->topoffset;
++	x -= patch->leftoffset;
++
++	byte __far* desttop = _s_screen + (y * SCREENWIDTH) + x;
++
++	int16_t width = patch->width;
++
++	for (int16_t col = 0; col < width; col++, desttop++)
++	{
++		const column_t __far* column = (const column_t __far*)((const byte __far*)patch + (uint16_t)patch->columnofs[col]);
++
++		// step through the posts in a column
++		while (column->topdelta != 0xff)
++		{
++			const byte __far* source = (const byte __far*)column + 3;
++			byte __far* dest = desttop + (column->topdelta * SCREENWIDTH);
++
++			uint16_t count = column->length;
++
++			if (count == 7)
++			{
++				*dest = *source++; dest += SCREENWIDTH;
++				*dest = *source++; dest += SCREENWIDTH;
++				*dest = *source++; dest += SCREENWIDTH;
++				*dest = *source++; dest += SCREENWIDTH;
++				*dest = *source++; dest += SCREENWIDTH;
++				*dest = *source++; dest += SCREENWIDTH;
++				*dest = *source++;
++			}
++			else if (count == 3)
++			{
++				*dest = *source++; dest += SCREENWIDTH;
++				*dest = *source++; dest += SCREENWIDTH;
++				*dest = *source++;
++			}
++			else if (count == 5)
++			{
++				*dest = *source++; dest += SCREENWIDTH;
++				*dest = *source++; dest += SCREENWIDTH;
++				*dest = *source++; dest += SCREENWIDTH;
++				*dest = *source++; dest += SCREENWIDTH;
++				*dest = *source++;
++			}
++			else if (count == 6)
++			{
++				*dest = *source++; dest += SCREENWIDTH;
++				*dest = *source++; dest += SCREENWIDTH;
++				*dest = *source++; dest += SCREENWIDTH;
++				*dest = *source++; dest += SCREENWIDTH;
++				*dest = *source++; dest += SCREENWIDTH;
++				*dest = *source++;
++			}
++			else if (count == 2)
++			{
++				*dest = *source++; dest += SCREENWIDTH;
++				*dest = *source++;
++			}
++			else
++			{
++				while (count--)
++				{
++					*dest = *source++; dest += SCREENWIDTH;
++				}
++			}
++
++			column = (const column_t __far*)((const byte __far*)column + column->length + 4);
++		}
++	}
++}
++
++
++void V_DrawPatchScaled(int16_t x, int16_t y, const patch_t __far* patch)
++{
++	I_GpuFence();
++	static const int32_t   DX  = (((int32_t)SCREENWIDTH)<<FRACBITS) / SCREENWIDTH_VGA;
++	static const int16_t   DXI = ((((int32_t)SCREENWIDTH_VGA)<<FRACBITS) / SCREENWIDTH) >> 8;
++	static const int32_t   DY  = ((((int32_t)SCREENHEIGHT)<<FRACBITS)+(FRACUNIT-1)) / SCREENHEIGHT_VGA;
++	static const int16_t   DYI = ((((int32_t)SCREENHEIGHT_VGA)<<FRACBITS) / SCREENHEIGHT) >> 8;
++
++	y -= patch->topoffset;
++	x -= patch->leftoffset;
++
++	const int16_t left   = ( x * DX ) >> FRACBITS;
++	const int16_t right  = ((x + patch->width)  * DX) >> FRACBITS;
++	const int16_t bottom = ((y + patch->height) * DY) >> FRACBITS;
++
++	uint16_t   col = 0;
++
++	for (int16_t dc_x = left; dc_x < right; dc_x++, col += DXI)
++	{
++		if (dc_x < 0)
++			continue;
++		else if (dc_x >= SCREENWIDTH)
++			break;
++
++		const column_t __far* column = (const column_t __far*)((const byte __far*)patch + (uint16_t)patch->columnofs[col >> 8]);
++
++		// step through the posts in a column
++		while (column->topdelta != 0xff)
++		{
++			int16_t dc_yl = (((y + column->topdelta) * DY) >> FRACBITS);
++
++			if ((dc_yl >= SCREENHEIGHT) || (dc_yl > bottom))
++				break;
++
++			int16_t dc_yh = (((y + column->topdelta + column->length) * DY) >> FRACBITS);
++
++			byte __far* dest = _s_screen + (dc_yl * SCREENWIDTH) + dc_x;
++
++			int16_t frac = 0;
++
++			const byte __far* source = (const byte __far*)column + 3;
++
++			int16_t count = dc_yh - dc_yl;
++			while (count--)
++			{
++				*dest = source[frac >> 8];
++				dest += SCREENWIDTH;
++				frac += DYI;
++			}
++
++			column = (const column_t __far*)((const byte __far*)column + column->length + 4);
++		}
++	}
++}
++
++
++static uint16_t __far* frontbuffer;
++static  int16_t __far* wipe_y_lookup;
++
++
++void wipe_StartScreen(void)
++{
++	I_GpuFence();
++	frontbuffer = Z_TryMallocStatic(SCREENWIDTH * SCREENHEIGHT);
++	if (frontbuffer)
++	{
++		// copy back buffer to front buffer
++		_fmemcpy(frontbuffer, _s_screen, SCREENWIDTH * SCREENHEIGHT);
++	}
++}
++
++
++static boolean wipe_ScreenWipe(int16_t ticks)
++{
++	boolean done = true;
++
++	uint16_t __far* backbuffer = (uint16_t __far*)_s_screen;
++
++	while (ticks--)
++	{
++		I_DrawBuffer((uint8_t __far*)frontbuffer);
++		I_GpuFence();                              // the GPU reads frontbuffer, which the CPU changes next
++		for (int16_t i = 0; i < SCREENWIDTH / 2; i++)
++		{
++			if (wipe_y_lookup[i] < 0)
++			{
++				wipe_y_lookup[i]++;
++				done = false;
++				continue;
++			}
++
++			// scroll down columns, which are still visible
++			if (wipe_y_lookup[i] < SCREENHEIGHT)
++			{
++				/* cph 2001/07/29 -
++				 *  The original melt rate was 8 pixels/sec, i.e. 25 frames to melt
++				 *  the whole screen, so make the melt rate depend on SCREENHEIGHT
++				 *  so it takes no longer in high res
++				 */
++				int16_t dy = (wipe_y_lookup[i] < 16) ? wipe_y_lookup[i] + 1 : SCREENHEIGHT / 25;
++				// At most dy shall be so that the column is shifted by SCREENHEIGHT (i.e. just invisible)
++				if (wipe_y_lookup[i] + dy >= SCREENHEIGHT)
++					dy = SCREENHEIGHT - wipe_y_lookup[i];
++
++				uint16_t __far* s = &frontbuffer[i] + ((SCREENHEIGHT - dy - 1) * (SCREENWIDTH / 2));
++
++				uint16_t __far* d = &frontbuffer[i] + ((SCREENHEIGHT - 1) * (SCREENWIDTH / 2));
++
++				// scroll down the column. Of course we need to copy from the bottom... up to
++				// SCREENHEIGHT - yLookup - dy
++
++				for (int16_t j = SCREENHEIGHT - wipe_y_lookup[i] - dy; j; j--)
++				{
++					*d = *s;
++					d += -(SCREENWIDTH / 2);
++					s += -(SCREENWIDTH / 2);
++				}
++
++				// copy new screen. We need to copy only between y_lookup and + dy y_lookup
++				s = &backbuffer[i]  + wipe_y_lookup[i] * SCREENWIDTH / 2;
++				d = &frontbuffer[i] + wipe_y_lookup[i] * SCREENWIDTH / 2;
++
++				for (int16_t j = 0 ; j < dy; j++)
++				{
++					*d = *s;
++					d += (SCREENWIDTH / 2);
++					s += (SCREENWIDTH / 2);
++				}
++
++				wipe_y_lookup[i] += dy;
++				done = false;
++			}
++		}
++	}
++
++	return done;
++}
++
++
++static void wipe_initMelt()
++{
++	wipe_y_lookup = Z_MallocStatic((SCREENWIDTH / 2) * sizeof(int16_t));
++
++	// setup initial column positions (y<0 => not ready to scroll yet)
++	wipe_y_lookup[0] = -(M_Random() % 16);
++	for (int8_t i = 1; i < SCREENWIDTH / 2; i++)
++	{
++		int8_t r = (M_Random() % 3) - 1;
++
++		wipe_y_lookup[i] = wipe_y_lookup[i - 1] + r;
++
++		if (wipe_y_lookup[i] > 0)
++			wipe_y_lookup[i] = 0;
++		else if (wipe_y_lookup[i] == -16)
++			wipe_y_lookup[i] = -15;
++	}
++}
++
++
++//
++// D_Wipe
++//
++// CPhipps - moved the screen wipe code from D_Display to here
++// The screens to wipe between are already stored, this just does the timing
++// and screen updating
++
++void D_Wipe(void)
++{
++	if (!frontbuffer)
++		return;
++
++	wipe_initMelt();
++
++	boolean done;
++	int32_t wipestart = I_GetTime() - 1;
++
++	do
++	{
++		int32_t nowtime;
++		int16_t tics;
++		do
++		{
++			nowtime = I_GetTime();
++			tics = nowtime - wipestart;
++		} while (!tics);
++
++		wipestart = nowtime;
++		done = wipe_ScreenWipe(tics);
++
++		M_Drawer();                   // menu is drawn even on top of wipes
++
++	} while (!done);
++
++	Z_Free(frontbuffer);
++	Z_Free(wipe_y_lookup);
++}
+diff --git a/r_dist240.h b/r_dist240.h
+new file mode 100644
+index 0000000..2f6df61
+--- /dev/null
++++ b/r_dist240.h
+@@ -0,0 +1,34 @@
++// r_dist240.h: made by tools/make_doom_tables.py. distscale for VIEWWINDOWWIDTH 240 (low 16 bits).
++static const uint16_t __far distscaleTable[VIEWWINDOWWIDTH] =
++{
++    0x6A51,0x68A8,0x674B,0x65AD,0x6414,0x62C4,0x6136,0x5FAD,
++    0x5E6A,0x5CEA,0x5B70,0x59FB,0x588B,0x5720,0x55BA,0x5458,
++    0x52FB,0x516A,0x5017,0x4EC8,0x4D47,0x4C02,0x4A8C,0x4950,
++    0x47E5,0x46B2,0x4550,0x43F4,0x429E,0x414C,0x4000,0x3EB8,
++    0x3D76,0x3C38,0x3B00,0x39CB,0x389C,0x3747,0x3621,0x3500,
++    0x33BB,0x32A3,0x3168,0x3032,0x2F28,0x2DFD,0x2CD6,0x2BB5,
++    0x2A99,0x2982,0x2870,0x2762,0x2659,0x2535,0x2436,0x233C,
++    0x2228,0x2137,0x202D,0x1F45,0x1E45,0x1D4A,0x1C55,0x1B7F,
++    0x1A93,0x19AC,0x18CA,0x17ED,0x1715,0x162A,0x155B,0x1491,
++    0x13B6,0x12F5,0x1239,0x116D,0x10BA,0x0FF7,0x0F3A,0x0E95,
++    0x0DE1,0x0D33,0x0C8A,0x0BE5,0x0B45,0x0AAA,0x0A14,0x0982,
++    0x08F5,0x086C,0x07E8,0x075C,0x06E1,0x066B,0x05EE,0x0581,
++    0x0518,0x04A9,0x0449,0x03E5,0x038D,0x0332,0x02DC,0x0292,
++    0x0245,0x01FD,0x01BF,0x0181,0x0147,0x0111,0x00E1,0x00B9,
++    0x0092,0x006F,0x0051,0x0038,0x0023,0x0014,0x0009,0x0002,
++    0x0000,0x0002,0x0009,0x0014,0x0023,0x0038,0x0051,0x006F,
++    0x0092,0x00B9,0x00E1,0x0111,0x0147,0x0181,0x01BF,0x01FD,
++    0x0245,0x0292,0x02DC,0x0332,0x038D,0x03E5,0x0449,0x04A9,
++    0x0518,0x0581,0x05EE,0x066B,0x06E1,0x075C,0x07E8,0x086C,
++    0x08F5,0x0982,0x0A14,0x0AAA,0x0B45,0x0BE5,0x0C8A,0x0D33,
++    0x0DE1,0x0E95,0x0F3A,0x0FF7,0x10BA,0x116D,0x1239,0x12F5,
++    0x13B6,0x1491,0x155B,0x162A,0x1715,0x17ED,0x18CA,0x19AC,
++    0x1A93,0x1B7F,0x1C55,0x1D4A,0x1E45,0x1F45,0x202D,0x2137,
++    0x2228,0x233C,0x2436,0x2535,0x2659,0x2762,0x2870,0x2982,
++    0x2A99,0x2BB5,0x2CD6,0x2DFD,0x2F28,0x3032,0x3168,0x32A3,
++    0x33BB,0x3500,0x3621,0x3747,0x389C,0x39CB,0x3B00,0x3C38,
++    0x3D76,0x3EB8,0x4000,0x414C,0x429E,0x43F4,0x4550,0x46B2,
++    0x47E5,0x4950,0x4A8C,0x4C02,0x4D47,0x4EC8,0x5017,0x516A,
++    0x52FB,0x5458,0x55BA,0x5720,0x588B,0x59FB,0x5B70,0x5CEA,
++    0x5E6A,0x5FAD,0x6136,0x62C4,0x6414,0x65AD,0x674B,0x68A8,
++};
+diff --git a/r_draw.c b/r_draw.c
+index b020cd3..cbe74b3 100644
+--- a/r_draw.c
++++ b/r_draw.c
+@@ -49,6 +49,9 @@
+ #include "m_fixed.h"
+ #include "st_stuff.h"
+ #include "i_system.h"
++#if defined PCXT_GPU
++#include "i_video.h"                                // PC/XT build: I_GpuFence
++#endif
+ #include "g_game.h"
+ #include "m_random.h"
+ 
+@@ -104,7 +107,7 @@ static int16_t* lastopening;
+ #else
+ #error unsupported VIEWWINDOWWIDTH value
+ #endif
+-static const uint8_t viewangletoxTable[4096 - 1023 - VIEWANGLETOXMAX];
++static const uint8_t __far viewangletoxTable[4096 - 1023 - VIEWANGLETOXMAX];
+ 
+ 
+ static uint8_t viewangletox(int16_t va)
+@@ -125,13 +128,13 @@ static uint8_t viewangletox(int16_t va)
+ }
+ 
+ 
+-static const angle_t tantoangleTable[2049];
++static const angle_t __far tantoangleTable[2049];
+ 
+ #if BYTE_ORDER == LITTLE_ENDIAN
+-static const angle16_t* tantoangle16Table = ((angle16_t*)&tantoangleTable[0]) + 1;
++static const angle16_t __far* tantoangle16Table = ((const angle16_t __far*)&tantoangleTable[0]) + 1;
+ #endif
+ #if BYTE_ORDER == BIG_ENDIAN
+-static const angle16_t* tantoangle16Table = ((angle16_t*)&tantoangleTable[0]);
++static const angle16_t __far* tantoangle16Table = ((const angle16_t __far*)&tantoangleTable[0]);
+ #endif
+ 
+ #define tantoangle(t) tantoangleTable[t]
+@@ -416,6 +419,8 @@ static int16_t negonearray[VIEWWINDOWWIDTH] =
+ };
+ 
+ 
++// PC/XT build: viewangletoxTable and tantoangleTable are __far, to leave room in the 64 KB near data
++// segment for the stack (textured floors and light diminishing need more of both).
+ //*****************************************
+ //Globals.
+ //*****************************************
+@@ -987,6 +992,55 @@ const uint8_t* R_LoadColorMap(int16_t lightlevel)
+ }
+ 
+ 
++#if defined LIGHT_DIMINISHING
++// PC/XT build: Doom's light diminishing (walls and sprites darker by scale, floors by distance), which
++// Doom8088 leaves out. Tables from tools/make_doom_tables.py, with Doom's own formulas.
++#include "r_lightt.h"
++
++int16_t R_LightNum(int16_t lightlevel, boolean contrast)
++{
++    if (contrast && curline)                       // the fake contrast of R_LoadColorMap
++    {
++        if (curline->v1.y == curline->v2.y)
++            lightlevel -= 1 << LIGHTSEGSHIFT;
++        else if (curline->v1.x == curline->v2.x)
++            lightlevel += 1 << LIGHTSEGSHIFT;
++    }
++
++    int16_t lightnum = (lightlevel >> LIGHTSEGSHIFT) + extralight + _g_gamma;
++    if (lightnum < 0)
++        lightnum = 0;
++    else if (lightnum > 15)
++        lightnum = 15;
++    return lightnum;
++}
++
++
++const uint8_t* R_ColorMapScale(int16_t lightnum, fixed_t scale)
++{
++    if (fixedcolormap)
++        return fixedcolormap;
++
++    uint32_t j32 = (uint32_t)scale >> LIGHTSCALESHIFT;
++    uint16_t j = (j32 >= MAXLIGHTSCALE) ? MAXLIGHTSCALE - 1 : (uint16_t)j32;
++    const uint8_t __far* t = &scalelightTable[0][0];          // 16-bit index into the far table
++    return fullcolormap + ((uint16_t)t[(uint16_t)lightnum * MAXLIGHTSCALE + j] << 8);
++}
++
++
++const uint8_t* R_ColorMapZ(int16_t lightnum, fixed_t distance)
++{
++    if (fixedcolormap)
++        return fixedcolormap;
++
++    uint32_t j32 = (uint32_t)distance >> LIGHTZSHIFT;
++    uint16_t j = (j32 >= MAXLIGHTZ) ? MAXLIGHTZ - 1 : (uint16_t)j32;
++    const uint8_t __far* t = &zlightTable[0][0];              // 16-bit index into the far table
++    return fullcolormap + ((uint16_t)t[(uint16_t)lightnum * MAXLIGHTZ + j] << 8);
++}
++#endif
++
++
+ //
+ // R_DrawMaskedColumn
+ // Used for sprites and masked mid textures.
+@@ -1209,6 +1263,10 @@ static void R_RenderMaskedSegRange(const drawseg_t *ds, int16_t x1, int16_t x2)
+ 	// simple texture == 1 patch
+ 	const patch_t __far* patch = W_GetLumpByNum(texture->patches[0].patch_num);
+ 
++#if defined LIGHT_WALLS
++	const int16_t masklightnum = R_LightNum(rw_lightlevel, true);
++#endif
++
+ 	for (dcvars.x = x1 ; dcvars.x <= x2 ; dcvars.x++, spryscale += rw_scalestep)
+ 	{
+ 		int16_t xc = maskedtexturecol[dcvars.x];
+@@ -1216,6 +1274,9 @@ static void R_RenderMaskedSegRange(const drawseg_t *ds, int16_t x1, int16_t x2)
+ 		if (xc != SHRT_MAX) // dropoff overflow
+ 		{
+ 			xc &= widthmask;
++#if defined LIGHT_WALLS
++			dcvars.colormap = R_ColorMapScale(masklightnum, spryscale);
++#endif
+ 
+ 			sprtopscreen = CENTERY * FRACUNIT - FixedMul(dcvars.texturemid, spryscale);
+ 
+@@ -1724,7 +1785,11 @@ static void R_ProjectSprite (mobj_t __far* thing, int16_t lightlevel)
+     else if (thing->frame & FF_FULLBRIGHT)
+         vis->colormap = fullcolormap;     // full bright  // killough 3/20/98
+     else
++#if defined LIGHT_WALLS
++        vis->colormap = R_ColorMapScale(R_LightNum(lightlevel, false), xscale);   // diminished light, by scale
++#else
+         vis->colormap = R_LoadColorMap(lightlevel); // diminished light
++#endif
+ }
+ 
+ //
+@@ -1838,6 +1903,9 @@ static const byte __far* R_ComposeColumn(const int16_t texture, const texture_t
+     {
+         //misses++;
+         static byte tmpCache[128];
++#if defined PCXT_GPU
++        I_GpuFence();                              // queued GPU columns may still read this cache slot
++#endif
+ 
+         uint8_t i = 0;
+         uint8_t patchcount = tex->patchcount;
+@@ -1924,6 +1992,9 @@ static void R_RenderSegLoop(int16_t rw_x, boolean segtextured, boolean markfloor
+     int16_t  texturecolumn = 0;   // shut up compiler warning
+ 
+     dcvars.colormap = R_LoadColorMap(rw_lightlevel);
++#if defined LIGHT_WALLS
++    const int16_t walllightnum = R_LightNum(rw_lightlevel, true);
++#endif
+ 
+     for ( ; rw_x < rw_stopx ; rw_x++)
+     {
+@@ -2017,6 +2088,9 @@ static void R_RenderSegLoop(int16_t rw_x, boolean segtextured, boolean markfloor
+ #endif
+ 
+             dcvars.fracstep = FixedReciprocal((uint32_t)rw_scale) >> COLEXTRABITS;
++#if defined LIGHT_WALLS
++            dcvars.colormap = R_ColorMapScale(walllightnum, rw_scale);   // per column, by distance
++#endif
+         }
+ 
+         // draw the wall tiers
+@@ -2974,20 +3048,35 @@ void R_RenderPlayerView (player_t* player)
+     R_ClearOpenings ();
+     R_ClearSprites ();
+ 
++#if defined DBG_TAGS
++    W_CheckCache("before BSP");
++#endif
+     // The head node is the last node output.
+     R_RenderBSPNode (numnodes-1);
++#if defined DBG_TAGS
++    W_CheckCache("after BSP");
++#endif
+ 
+ #if defined FLAT_SPAN
+     R_FreeSkyPatch ();
+ #else
+     R_DrawPlanes ();
+ #endif
++#if defined DBG_TAGS
++    W_CheckCache("after planes");
++#endif
+ 
+     R_DrawMasked ();
++#if defined DBG_TAGS
++    W_CheckCache("after masked");
++#endif
++#if defined PCXT_GPU
++    I_GpuLogEnd();
++#endif
+ }
+ 
+ 
+-static const uint8_t viewangletoxTable[4096 - 1023 - VIEWANGLETOXMAX] =
++static const uint8_t __far viewangletoxTable[4096 - 1023 - VIEWANGLETOXMAX] =
+ {
+ #if VIEWWINDOWWIDTH == 240
+     239, 239, 239, 239, 239,
+@@ -3570,7 +3659,7 @@ static const uint8_t viewangletoxTable[4096 - 1023 - VIEWANGLETOXMAX] =
+ //
+ // Effective size is 2049;
+ // The +1 size is to handle the case when x==y without additional checking.
+-static const angle_t tantoangleTable[2049] =
++static const angle_t __far tantoangleTable[2049] =
+ {
+     0,333772,667544,1001315,1335086,1668857,2002626,2336395,
+     2670163,3003929,3337694,3671457,4005219,4338979,4672736,5006492,
+diff --git a/r_lightt.h b/r_lightt.h
+new file mode 100644
+index 0000000..389ab4c
+--- /dev/null
++++ b/r_lightt.h
+@@ -0,0 +1,46 @@
++// r_lightt.h: made by tools/make_doom_tables.py. Light diminishing: colormap numbers.
++#define MAXLIGHTSCALE   48
++#define LIGHTSCALESHIFT 12
++#define MAXLIGHTZ      128
++#define LIGHTZSHIFT     20
++
++static const uint8_t __far scalelightTable[16][48] =
++{
++    {31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,30,30,29},
++    {31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,30,30,29,28,28,27,26,26,25},
++    {31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,30,30,29,28,28,27,26,26,25,24,24,23,22,22,21},
++    {31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,30,30,29,28,28,27,26,26,25,24,24,23,22,22,21,20,20,19,18,18,17},
++    {31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,30,30,29,28,28,27,26,26,25,24,24,23,22,22,21,20,20,19,18,18,17,16,16,15,14,14,13},
++    {31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,30,30,29,28,28,27,26,26,25,24,24,23,22,22,21,20,20,19,18,18,17,16,16,15,14,14,13,12,12,11,10,10,9},
++    {31,31,31,31,31,31,31,31,31,30,30,29,28,28,27,26,26,25,24,24,23,22,22,21,20,20,19,18,18,17,16,16,15,14,14,13,12,12,11,10,10,9,8,8,7,6,6,5},
++    {31,31,31,30,30,29,28,28,27,26,26,25,24,24,23,22,22,21,20,20,19,18,18,17,16,16,15,14,14,13,12,12,11,10,10,9,8,8,7,6,6,5,4,4,3,2,2,1},
++    {28,28,27,26,26,25,24,24,23,22,22,21,20,20,19,18,18,17,16,16,15,14,14,13,12,12,11,10,10,9,8,8,7,6,6,5,4,4,3,2,2,1,0,0,0,0,0,0},
++    {24,24,23,22,22,21,20,20,19,18,18,17,16,16,15,14,14,13,12,12,11,10,10,9,8,8,7,6,6,5,4,4,3,2,2,1,0,0,0,0,0,0,0,0,0,0,0,0},
++    {20,20,19,18,18,17,16,16,15,14,14,13,12,12,11,10,10,9,8,8,7,6,6,5,4,4,3,2,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
++    {16,16,15,14,14,13,12,12,11,10,10,9,8,8,7,6,6,5,4,4,3,2,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
++    {12,12,11,10,10,9,8,8,7,6,6,5,4,4,3,2,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
++    {8,8,7,6,6,5,4,4,3,2,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
++    {4,4,3,2,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
++    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
++};
++
++static const uint8_t __far zlightTable[16][128] =
++{
++    {0,20,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31},
++    {0,16,30,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31},
++    {0,12,26,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31},
++    {0,8,22,28,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31},
++    {0,4,18,24,28,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31},
++    {0,0,14,20,24,27,29,30,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31},
++    {0,0,10,16,20,23,25,26,28,28,29,30,30,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31},
++    {0,0,6,12,16,19,21,22,24,24,25,26,26,27,27,27,28,28,28,28,29,29,29,29,29,29,30,30,30,30,30,30,30,30,30,30,30,30,30,30,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31},
++    {0,0,2,8,12,15,17,18,20,20,21,22,22,23,23,23,24,24,24,24,25,25,25,25,25,25,26,26,26,26,26,26,26,26,26,26,26,26,26,26,27,27,27,27,27,27,27,27,27,27,27,27,27,27,27,27,27,27,27,27,27,27,27,27,27,27,27,27,27,27,27,27,27,27,27,27,27,27,27,27,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28},
++    {0,0,0,4,8,11,13,14,16,16,17,18,18,19,19,19,20,20,20,20,21,21,21,21,21,21,22,22,22,22,22,22,22,22,22,22,22,22,22,22,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,23,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24},
++    {0,0,0,0,4,7,9,10,12,12,13,14,14,15,15,15,16,16,16,16,17,17,17,17,17,17,18,18,18,18,18,18,18,18,18,18,18,18,18,18,19,19,19,19,19,19,19,19,19,19,19,19,19,19,19,19,19,19,19,19,19,19,19,19,19,19,19,19,19,19,19,19,19,19,19,19,19,19,19,19,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20},
++    {0,0,0,0,0,3,5,6,8,8,9,10,10,11,11,11,12,12,12,12,13,13,13,13,13,13,14,14,14,14,14,14,14,14,14,14,14,14,14,14,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16},
++    {0,0,0,0,0,0,1,2,4,4,5,6,6,7,7,7,8,8,8,8,9,9,9,9,9,9,10,10,10,10,10,10,10,10,10,10,10,10,10,10,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12,12},
++    {0,0,0,0,0,0,0,0,0,0,1,2,2,3,3,3,4,4,4,4,5,5,5,5,5,5,6,6,6,6,6,6,6,6,6,6,6,6,6,6,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8},
++    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4},
++    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
++};
++
+diff --git a/r_main.h b/r_main.h
+index e2c551b..71b8276 100644
+--- a/r_main.h
++++ b/r_main.h
+@@ -83,6 +83,11 @@ subsector_t __far* R_PointInSubsector(fixed_t x, fixed_t y);
+ 
+ void R_InitColormaps(void);
+ const uint8_t* R_LoadColorMap(int16_t lightlevel);
++#if defined LIGHT_DIMINISHING
++int16_t R_LightNum(int16_t lightlevel, boolean contrast);   // PC/XT build: light diminishing (r_draw.c)
++const uint8_t* R_ColorMapScale(int16_t lightnum, fixed_t scale);
++const uint8_t* R_ColorMapZ(int16_t lightnum, fixed_t distance);
++#endif
+ 
+ int16_t V_NumPatchWidth(int16_t num);
+ 
+diff --git a/r_plane.c b/r_plane.c
+index 4ed6338..2f524be 100644
+--- a/r_plane.c
++++ b/r_plane.c
+@@ -27,7 +27,9 @@
+ 
+ #include "compiler.h"
+ #include "r_defs.h"
++#include <string.h>
+ #include "r_main.h"
++#include "i_system.h"
+ #include "i_video.h"
+ 
+ #include "globdata.h"
+@@ -37,6 +39,7 @@
+ static int16_t nukage;
+ #else
+ static int16_t firstflat;
++static int16_t lastflat;
+ static int16_t  animated_flat_basepic;
+ static int16_t __far* flattranslation;             // for global animation
+ 
+@@ -87,6 +90,9 @@ static const fixed_t yslopeTable[VIEWWINDOWHEIGHT / 2] =
+     1118481,1290555,1525201,1864135,2396745,3355443,5592405,16777216
+ };
+ 
++#if VIEWWINDOWWIDTH == 240
++#include "r_dist240.h"           // PC/XT build: made by tools/make_doom_tables.py
++#else
+ static const uint16_t distscaleTable[VIEWWINDOWWIDTH] =
+ {
+     0x6A75,
+@@ -99,6 +105,7 @@ static const uint16_t distscaleTable[VIEWWINDOWWIDTH] =
+     0x2F16,0x33A7,0x3887,0x3D60,0x4286,0x47CB,0x4D2D,0x52DF,
+     0x586E,0x5E4A,0x63F4,
+ };
++#endif
+ 
+ static fixed_t yslope(uint8_t y)
+ {
+@@ -113,9 +120,18 @@ static fixed_t distscale(uint8_t x)
+ }
+ 
+ 
++#if defined LIGHT_DIMINISHING
++static int16_t planelightnum;                       // PC/XT build: light level 0..15 of the plane being drawn
++#endif
++
++
++
+ static void R_MapPlane(uint16_t y, uint16_t x1, uint16_t x2, draw_span_vars_t *dsvars)
+-{    
++{
+     const fixed_t distance = FixedMul(planeheight, yslope(y));
++#if defined LIGHT_DIMINISHING
++    dsvars->colormap = R_ColorMapZ(planelightnum, distance);   // darker with distance, per row
++#endif
+     dsvars->step = ((FixedMul(distance,basexscale) << 10) & 0xffff0000) | ((FixedMul(distance,baseyscale) >> 6) & 0x0000ffff);
+ 
+     fixed_t length = FixedMul (distance, distscale(x1));
+@@ -126,7 +142,6 @@ static void R_MapPlane(uint16_t y, uint16_t x1, uint16_t x2, draw_span_vars_t *d
+     uint32_t yfrac = -viewy - FixedMulAngle(length, finesineapprox(  angle));
+ 
+     dsvars->position = ((xfrac << 10) & 0xffff0000) | ((yfrac >> 6)  & 0x0000ffff);
+-
+     R_DrawSpan(y, x1, x2, dsvars);
+ }
+ 
+@@ -173,6 +188,9 @@ static void R_DoDrawPlane(visplane_t __far* pl)
+ 
+             dsvars.source   = W_GetLumpByNum(firstflat + flattranslation[pl->picnum]);
+             dsvars.colormap = R_LoadColorMap(pl->lightlevel);
++#if defined LIGHT_DIMINISHING
++            planelightnum = R_LightNum(pl->lightlevel, false);
++#endif
+ 
+             planeheight = D_abs(pl->height - viewz);
+ 
+@@ -194,6 +212,7 @@ static void R_DoDrawPlane(visplane_t __far* pl)
+ 
+ void R_DrawPlanes (void)
+ {
++
+     static const fixed_t iprojection = (1L << FRACBITS) / (VIEWWINDOWWIDTH / 2);
+ 
+     basexscale = FixedMul(viewsin,iprojection);
+@@ -362,7 +381,7 @@ void R_InitFlats(void)
+ #if !defined FLAT_SPAN
+ 	       firstflat = W_GetNumForName("F_START") + 1;
+ 
+-	int16_t lastflat = W_GetNumForName("F_END")   - 1;
++	        lastflat = W_GetNumForName("F_END")   - 1;
+ 	int16_t numflats = lastflat - firstflat + 1;
+ 
+ 	// Create translation table for global animation.
+@@ -385,8 +404,17 @@ void R_InitFlats(void)
+ #if !defined FLAT_SPAN
+ int16_t R_FlatNumForName(const char *name)
+ {
+-	int16_t i = W_GetNumForName(name);
+-	return i - firstflat;
++	// PC/XT build fix: look only between F_START and F_END. W_GetNumForName searches from the start of the
++	// WAD and finds Doom8088's own copy of FLOOR4_8 (kept for backgrounds, before F_START) first, which gave
++	// a negative flat number and loaded floors from wild lump numbers.
++	char name8[8];
++	strncpy(name8, name, sizeof(name8));
++	for (int16_t i = firstflat; i <= lastflat; i++)
++		if (Z_EqualNames(W_GetNameForNum(i), name8))
++			return i - firstflat;
++
++	I_Error("R_FlatNumForName: %.8s not found", name);
++	return -1;
+ }
+ #endif
+ 
+diff --git a/r_sky.c b/r_sky.c
+index c6bea91..f88e198 100644
+--- a/r_sky.c
++++ b/r_sky.c
+@@ -25,6 +25,7 @@
+ 
+ #include "r_defs.h"
+ #include "r_main.h"
++#include "i_video.h"
+ #include "w_wad.h"
+ 
+ 
+@@ -136,7 +137,7 @@ void R_DrawSky(visplane_t __far* pl)
+ 
+ 	for (int16_t x = pl->minx; (dcvars.x = x) <= pl->maxx; x++)
+ 	{
+-		if ((dcvars.yl = pl->top[x]) != -1 && dcvars.yl <= (dcvars.yh = pl->bottom[x])) // dropoff overflow
++		if ((dcvars.yl = pl->top[x]) != 0xff && dcvars.yl <= (dcvars.yh = pl->bottom[x])) // dropoff overflow (top is a byte: 0xff = empty; PC/XT build fix, was != -1)
+ 		{
+ 			int16_t xc = viewangle >> FRACBITS;
+ 			xc += xtoviewangleTable[x];
+diff --git a/st_stuff.c b/st_stuff.c
+index c7c5d16..e491838 100644
+--- a/st_stuff.c
++++ b/st_stuff.c
+@@ -515,7 +515,7 @@ static void ST_updateWidgets(void)
+ {
+     int8_t         i;
+ 
+-    if(_g_fps_show)
++    if(_g_fps_show && !_g_fps_hud)                 // PC/XT build: the rate is a HUD line instead (hu_stuff.c)
+         w_ready.num = &_g_fps_framerate;
+     else if (weaponinfo[_g_player.readyweapon].ammo == am_noammo)
+         w_ready.num = &largeammo;
+diff --git a/tables.c b/tables.c
+index 39c8d5a..315badb 100644
+--- a/tables.c
++++ b/tables.c
+@@ -50,7 +50,7 @@
+ #include "globdata.h"
+ 
+ 
+-static const uint16_t finesineTable_part_1[2048] =
++static const uint16_t __far finesineTable_part_1[2048] =   // PC/XT build: __far (stack room)
+ {
+     25,75,125,175,226,276,326,376,
+     427,477,527,578,628,678,728,779,
+diff --git a/w_wad.c b/w_wad.c
+index b5458f4..4512767 100644
+--- a/w_wad.c
++++ b/w_wad.c
+@@ -248,7 +248,7 @@ void W_ReadLumpByNum(int16_t num, void __far* ptr)
+ }
+ 
+ 
+-const void __far* PUREFUNC W_GetLumpByNumAutoFree(int16_t num)
++const void __far* /* not PUREFUNC: allocates, changes cache tags (PC/XT build fix) */ W_GetLumpByNumAutoFree(int16_t num)
+ {
+ 	const filelump_t __far* lump = &fileinfo[num];
+ 
+@@ -259,7 +259,7 @@ const void __far* PUREFUNC W_GetLumpByNumAutoFree(int16_t num)
+ }
+ 
+ 
+-static void __far* PUREFUNC W_GetLumpByNumWithUser(int16_t num, void __far*__far* user)
++static void __far* /* not PUREFUNC: allocates, changes cache tags (PC/XT build fix) */ W_GetLumpByNumWithUser(int16_t num, void __far*__far* user)
+ {
+ 	const filelump_t __far* lump = &fileinfo[num];
+ 
+@@ -281,7 +281,7 @@ int16_t W_GetFirstInt16(int16_t num)
+ }
+ 
+ 
+-const void __far* PUREFUNC W_GetLumpByNum(int16_t num)
++const void __far* /* not PUREFUNC: allocates, changes cache tags (PC/XT build fix) */ W_GetLumpByNum(int16_t num)
+ {
+ 	if (lumpcache[num])
+ 		Z_ChangeTagToStatic(lumpcache[num]);
+@@ -292,13 +292,13 @@ const void __far* PUREFUNC W_GetLumpByNum(int16_t num)
+ }
+ 
+ 
+-boolean PUREFUNC W_IsLumpCached(int16_t num)
++boolean /* not PUREFUNC: allocates, changes cache tags (PC/XT build fix) */ W_IsLumpCached(int16_t num)
+ {
+ 	return lumpcache[num] != NULL;
+ }
+ 
+ 
+-const void __far* PUREFUNC W_TryGetLumpByNum(int16_t num)
++const void __far* /* not PUREFUNC: allocates, changes cache tags (PC/XT build fix) */ W_TryGetLumpByNum(int16_t num)
+ {
+ 	if (lumpcache[num])
+ 	{
+@@ -310,3 +310,13 @@ const void __far* PUREFUNC W_TryGetLumpByNum(int16_t num)
+ 	else
+ 		return NULL;
+ }
++
++
++#if defined DBG_TAGS
++void W_CheckCache(const char* where)              // PC/XT debug: every cached lump pointer is paragraph aligned
++{
++	for (int16_t i = 0; i < numlumps; i++)
++		if (lumpcache[i] != NULL && D_FP_OFF(lumpcache[i]) != 0)
++			I_Error("W_CheckCache %s: lump %i pointer %lx", where, i, (uint32_t)lumpcache[i]);
++}
++#endif
+diff --git a/w_wad.h b/w_wad.h
+index 8199058..98ff4e6 100644
+--- a/w_wad.h
++++ b/w_wad.h
+@@ -46,13 +46,17 @@ void W_Shutdown(void);
+ int16_t           PUREFUNC W_GetNumForName(const char *name);
+ const char __far* PUREFUNC W_GetNameForNum(       int16_t num);
+ uint16_t          PUREFUNC W_LumpLength(          int16_t num);
+-boolean           PUREFUNC W_IsLumpCached(        int16_t num);
++boolean           /* not PUREFUNC: allocates, changes cache tags (PC/XT build fix) */ W_IsLumpCached(        int16_t num);
+ int16_t                    W_GetFirstInt16(       int16_t num);
+-const void __far* PUREFUNC W_GetLumpByNum(        int16_t num);
+-const void __far* PUREFUNC W_TryGetLumpByNum(     int16_t num);
+-const void __far* PUREFUNC W_GetLumpByNumAutoFree(int16_t num);
++const void __far* /* not PUREFUNC: allocates, changes cache tags (PC/XT build fix) */ W_GetLumpByNum(        int16_t num);
++const void __far* /* not PUREFUNC: allocates, changes cache tags (PC/XT build fix) */ W_TryGetLumpByNum(     int16_t num);
++const void __far* /* not PUREFUNC: allocates, changes cache tags (PC/XT build fix) */ W_GetLumpByNumAutoFree(int16_t num);
+ void                       W_ReadLumpByNum(       int16_t num, void __far* ptr);
+ 
+ #define W_GetLumpByName(x)    W_GetLumpByNum(W_GetNumForName(x))
+ 
++#if defined DBG_TAGS
++void W_CheckCache(const char* where);
++#endif
++
+ #endif
+diff --git a/z_zone.c b/z_zone.c
+index 608737c..94c971a 100644
+--- a/z_zone.c
++++ b/z_zone.c
+@@ -27,8 +27,14 @@
+ #include <stdint.h>
+ #include "compiler.h"
+ #include "z_zone.h"
++#if defined DBG_TAGS
++#undef Z_ChangeTagToCache
++#endif
+ #include "doomdef.h"
+ #include "i_system.h"
++#if defined PCXT_GPU
++#include "i_video.h"
++#endif
+ 
+ 
+ //
+@@ -359,6 +365,33 @@ static unsigned int _dos_allocmem(unsigned int __size, unsigned int *__seg)
+ #endif
+ 
+ 
++// PC/XT build: RAM at D0000h-EFFFFh? Each 16 KB piece must hold two patterns at its start and its end; the
++// first piece that fails ends the block. Returns its size in bytes (0: none).
++static boolean Z_IsRam(uint8_t __far* p)
++{
++	volatile uint8_t __far* v = p;
++	uint8_t old = *v;
++	*v = 0x55; boolean ok = (*v == 0x55);
++	*v = 0xAA; ok = ok && (*v == 0xAA);
++	*v = old;
++	return ok;
++}
++
++static uint32_t Z_FindUpperRam(void)
++{
++	if (M_CheckParm("-noumb"))
++		return 0;
++	uint32_t size = 0;
++	for (segment_t seg = 0xD000; seg < 0xF000; seg += 0x0400)    // 16 KB pieces
++	{
++		if (!Z_IsRam(D_MK_FP(seg, 0)) || !Z_IsRam(D_MK_FP(seg, 0x3FFF)))
++			break;
++		size += 0x4000;
++	}
++	return size;
++}
++
++
+ //
+ // Z_Init
+ //
+@@ -369,6 +402,16 @@ void Z_Init (void)
+ 	_dos_allocmem(0xffff, &max);
+ 	_dos_allocmem(max, &segment);
+ 	static uint8_t __far* mainzone; mainzone = D_MK_FP(segment, 0);
++#if defined DBG_TAGS
++	{
++		uint16_t ss_, ds_, sp_;
++		__asm__ volatile ("mov %%ss, %0" : "=r" (ss_));
++		__asm__ volatile ("mov %%ds, %0" : "=r" (ds_));
++		sp_ = (uint16_t)&max;
++		printf("DGROUP %04x, stack at %04x:%04x (%05lx), zone from segment %04x (%05lx)\n", ds_, ss_, sp_,
++		       ((uint32_t)ss_ << 4) + sp_, segment, (uint32_t)segment << 4);
++	}
++#endif
+ 
+ 	uint32_t heapSize = (uint32_t)max * PARAGRAPH_SIZE;
+ 
+@@ -405,7 +448,11 @@ void Z_Init (void)
+ 	block->id   = ZONEID;
+ #endif
+ 
+-	segment_t ems_segment = Z_InitExpandedMemory();
++	// PC/XT build: our PC maps 128 KB of RAM at D0000h-EFFFFh (xt_bus UMB_KB), where DOS does not look. Use it like
++	// an EMS page frame: a second free block, with the hole between the two marked as used. Found by a write/read
++	// test; a PC without it reads FFh there and keeps the EMS path below.
++	uint32_t umbsize = Z_FindUpperRam();
++	segment_t ems_segment = umbsize ? 0xD000 : Z_InitExpandedMemory();
+ 	if (ems_segment)
+ 	{
+ 		segment_t romblock_segment = mainzone_rover_segment + heapSize / PARAGRAPH_SIZE - 1;
+@@ -420,7 +467,7 @@ void Z_Init (void)
+ #endif
+ 
+ 		memblock_t __far* emsblock = segmentToPointer(ems_segment);
+-		emsblock->size = 65536;
++		emsblock->size = umbsize ? umbsize : 65536;
+ 		emsblock->tag  = 0;
+ 		emsblock->user = NULL; // NULL indicates a free block.
+ 		emsblock->next = block->next; // == pointerToSegment(mainzone_sentinal)
+@@ -431,8 +478,11 @@ void Z_Init (void)
+ 
+ 		block->size -= PARAGRAPH_SIZE;
+ 		block->next = romblock_segment;
+-		printf("Expanded:  65536 bytes\n");
+-		heapSize += 65536 - PARAGRAPH_SIZE;
++		if (umbsize)
++			printf("Upper RAM: %ld bytes at D0000h\n", umbsize);
++		else
++			printf("Expanded:  65536 bytes\n");
++		heapSize += emsblock->size - PARAGRAPH_SIZE;
+ 	}
+ 	else
+ 		printf("Expanded:      0 bytes\n");
+@@ -586,6 +636,10 @@ static uint32_t Z_GetTotalFreeMemory(void)
+ 
+ static void __far* Z_TryMalloc(uint16_t size, int8_t tag, void __far*__far* user)
+ {
++#if defined PCXT_GPU
++    I_GpuFence();               // PC/XT build: queued GPU commands may still read a block this purges or reuses
++#endif
++
+     size = (size + (PARAGRAPH_SIZE - 1)) & ~(PARAGRAPH_SIZE - 1);
+ 
+     // scan through the block list,
+@@ -802,3 +856,13 @@ void Z_CheckHeap (void)
+             I_Error ("Z_CheckHeap: two consecutive free blocks\n");
+     }
+ }
++
++
++#if defined DBG_TAGS
++void Z_ChangeTagToCacheDbg(const void __far* ptr, const char* file, int16_t line)
++{
++	if (D_FP_OFF(ptr) != 0)
++		I_Error("Z_ChangeTagToCache at %s:%i: bad pointer %lx", file, line, (uint32_t)ptr);
++	Z_ChangeTagToCache(ptr);
++}
++#endif
+diff --git a/z_zone.h b/z_zone.h
+index d3ed411..8337f69 100644
+--- a/z_zone.h
++++ b/z_zone.h
+@@ -49,4 +49,9 @@ void Z_CheckHeap(void);
+ 
+ boolean Z_EqualNames(const char __far* farName, const char* nearName);
+ 
++#if defined DBG_TAGS
++void Z_ChangeTagToCacheDbg(const void __far* ptr, const char* file, int16_t line);
++#define Z_ChangeTagToCache(p) Z_ChangeTagToCacheDbg((p), __FILE__, __LINE__)
++#endif
++
+ #endif
