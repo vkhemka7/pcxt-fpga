@@ -7,7 +7,7 @@
   <img src="docs/img/bottle.jpg" width="49%">
 </p>
 
-Built by Neelesh Mangalam and Vinayak Khemka at the University of Illinois Urbana-Champaign, Fall 2026.
+Built by Vinayak Khemka at the University of Illinois Urbana-Champaign, Fall 2026.
 
 ---
 
